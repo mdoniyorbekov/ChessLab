@@ -66,6 +66,25 @@ h1 em{color:#527361;font-weight:400}
 .square.light.last-move{background:#dce39e}.square.dark.last-move{background:#a2b770}
 .square.selected{box-shadow:inset 0 0 0 3px #dca94e;background:#ccc482}
 .square img{position:relative;z-index:1;width:89%;height:89%;object-fit:contain;pointer-events:none;user-select:none}
+.square.movable { cursor:grab; touch-action:none; }
+.square.drop-target { outline:2px solid #fff7d6b8; outline-offset:-2px; z-index:2; }
+.square.piece-in-flight > :is(img,.studio-piece) { visibility:hidden; }
+.floating-piece {
+  position:fixed;
+  top:0;
+  left:0;
+  aspect-ratio:1;
+  pointer-events:none;
+  user-select:none;
+  z-index:30;
+  will-change:transform;
+}
+.floating-piece > :is(img,.studio-piece) {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
 .square.target::after{content:"";position:absolute;width:24%;height:24%;background:#23453370;border-radius:50%;pointer-events:none;z-index:2}
 .square.target.occupied::after{width:86%;height:86%;border:5px solid #23453377;background:transparent}
 .square:focus-visible{outline:0;z-index:3;box-shadow:inset 0 0 0 3px #805116}

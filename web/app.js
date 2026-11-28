@@ -193,12 +193,16 @@ async function api(path, body) {
   return data;
 }
 function setBusy(value) {
+  if (value) stopDrag();
   state.busy = value;
   $('board').setAttribute('aria-busy',String(value));
   $('next-puzzle').disabled = value;
   $('retry-puzzle').disabled = value;
   $('hint-button').disabled = value || state.status !== 'playing' || !!state.hintSquare;
   $('rated-mode').disabled = value;
+  $('flip-board').disabled = value;
+  $('focus-mode').disabled = value;
+  for (const button of document.querySelectorAll('[data-settings]')) button.disabled = value;
   $('apply-filters').disabled = value;
 }
 function showUser(user) {
@@ -244,7 +248,7 @@ function drawBoard() {
     if (piece) {
       button.append(pieceGraphic(piece.color,piece.type));
       label += ', ' + (piece.color === 'w' ? 'white ' : 'black ') + names[piece.type];
-      button.draggable = piece.color === state.position.turn() && state.status === 'playing';
+      button.classList.toggle('movable',piece.color === state.position.turn() && state.status === 'playing');
     } else label += ', empty';
     if (targets.has(square)) label += ', possible move';
     if (state.hintSquare === square) label += ', hinted piece';
@@ -368,13 +372,147 @@ function solutionNotation(line) {
     });
   } catch { return line.map(String); }
 }
-async function submitMove(move) {
+const boardElement = $('board');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let drag = null;
+let suppressClick = false;
+
+function boardSquare(square) {
+  return boardElement.querySelector('[data-square="' + square + '"]');
+}
+function center(rect) {
+  return {x:rect.left + rect.width/2, y:rect.top + rect.height/2};
+}
+function floatPiece(piece, size) {
+  const floating = element('div',undefined,'floating-piece');
+  floating.setAttribute('aria-hidden','true');
+  floating.style.width = size + 'px';
+  floating.append(pieceGraphic(piece.color,piece.type));
+  document.body.append(floating);
+  return floating;
+}
+function floatingTransform({x,y}) {
+  return 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-50%)';
+}
+function placeFloating(floating, point) {
+  floating.style.transform = floatingTransform(point);
+}
+function stopDrag() {
+  if (!drag) return;
+  const finished = drag;
+  drag = null;
+  finished.floating?.remove();
+  boardSquare(finished.origin)?.classList.remove('piece-in-flight');
+  finished.target?.classList.remove('drop-target');
+  if (boardElement.hasPointerCapture(finished.id)) boardElement.releasePointerCapture(finished.id);
+}
+function squareAt(point) {
+  const square = document.elementFromPoint(point.x,point.y)?.closest('[data-square]');
+  return boardElement.contains(square) ? square : null;
+}
+function preventDragClick() {
+  suppressClick = true;
+  // Pointer capture may deliver a synthetic click to the board after pointerup.
+  window.setTimeout(() => { suppressClick = false; },0);
+}
+function startDrag(event) {
+  if (!event.isPrimary || event.button !== 0 || state.busy || state.status !== 'playing') return;
+  const square = event.target.closest('.square.movable');
+  if (!square) return;
+  const point = {x:event.clientX,y:event.clientY};
+  drag = {id:event.pointerId,origin:square.dataset.square,start:point,
+    size:square.getBoundingClientRect().width * .89};
+}
+function moveDrag(event) {
+  if (drag?.id !== event.pointerId) return;
+  const point = {x:event.clientX,y:event.clientY};
+  if (!drag.floating) {
+    const distance = Math.hypot(point.x-drag.start.x,point.y-drag.start.y);
+    if (distance < (event.pointerType === 'touch' ? 7 : 4)) return;
+    boardElement.setPointerCapture(drag.id);
+    state.focusSquare = drag.origin;
+    selectSquare(drag.origin,false);
+    boardSquare(drag.origin).classList.add('piece-in-flight');
+    drag.floating = floatPiece(state.position.get(drag.origin),drag.size);
+  }
+  event.preventDefault();
+  placeFloating(drag.floating,point);
+  const square = squareAt(point);
+  if (drag.target !== square) {
+    drag.target?.classList.remove('drop-target');
+    square?.classList.add('drop-target');
+    drag.target = square;
+  }
+}
+function finishDrag(event, cancelled = false) {
+  if (drag?.id !== event.pointerId) return;
+  const {origin,floating} = drag;
+  const point = {x:event.clientX,y:event.clientY};
+  const target = !cancelled && floating ? squareAt(point)?.dataset.square : null;
+  stopDrag();
+  if (!floating) return;
+  preventDragClick();
+  const choices = target ? state.position.moves({square:origin,verbose:true}).filter(move => move.to === target) : [];
+  if (!choices.length) {
+    selectSquare(null,false);
+    return;
+  }
+  state.focusSquare = target;
+  chooseMove(choices,point);
+}
+function slidePiece({piece,from,to,start}, duration) {
+  const square = boardSquare(to);
+  const rect = square.getBoundingClientRect();
+  const end = center(rect);
+  const begin = start ?? from;
+  if (Math.hypot(end.x-begin.x,end.y-begin.y)<2) return Promise.resolve();
+  const flying = floatPiece(piece,rect.width * .89);
+  square.classList.add('piece-in-flight');
+  return flying.animate([
+    {transform:floatingTransform(begin)},{transform:floatingTransform(end)}
+  ],{duration,easing:'cubic-bezier(.2,.75,.25,1)',fill:'both'}).finished.catch(() => {}).finally(() => {
+    flying.remove();
+    square.classList.remove('piece-in-flight');
+  });
+}
+function moveBoard(move, dropPoint, duration) {
+  const movers = [{
+    piece:state.position.get(move.from), from:center(boardSquare(move.from).getBoundingClientRect()),
+    to:move.to, start:dropPoint
+  }];
+  if (move.isKingsideCastle() || move.isQueensideCastle()) {
+    const kingSide = move.isKingsideCastle(), rank = move.from[1];
+    const rookFrom = (kingSide ? 'h' : 'a') + rank;
+    movers.push({piece:state.position.get(rookFrom),from:center(boardSquare(rookFrom).getBoundingClientRect()),
+      to:(kingSide ? 'f' : 'd') + rank});
+  }
+  state.position.move({from:move.from,to:move.to,promotion:move.promotion});
+  state.selected = null;
+  state.hintSquare = null;
+  state.lastSquares = [move.from,move.to];
+  drawBoard();
+  if (reducedMotion.matches || !Element.prototype.animate) return Promise.resolve();
+  return Promise.all(movers.map(mover => slidePiece(mover,duration)));
+}
+async function submitMove(move, dropPoint) {
   if (state.busy || state.status !== 'playing') return;
   prepareAudio();
   setBusy(true);
   const uci = move.from + move.to + (move.promotion || '');
+  const previous = {fen:state.position.fen(), lastSquares:state.lastSquares,
+    selected:state.selected, hintSquare:state.hintSquare};
   try {
-    const response = await api('move',{run:state.run,move:uci});
+    const result = api('move',{run:state.run,move:uci}).then(response => ({response}),error => ({error}));
+    await moveBoard(move,dropPoint,dropPoint ? 75 : 135);
+    const {response,error} = await result;
+    if (error) throw error;
+    if (response.reply) {
+      const reply = state.position.moves({verbose:true}).find(candidate => candidate.lan === response.reply);
+      if (reply) {
+        if (!reducedMotion.matches) await new Promise(resolve => window.setTimeout(resolve,65));
+        await moveBoard(reply,null,155);
+      }
+    }
     state.position = new Chess(response.fen);
     state.selected = null;
     state.hintSquare = null;
@@ -430,11 +568,18 @@ async function submitMove(move) {
     }
     drawBoard();
     if (document.activeElement === document.body && state.focusSquare) focusBoardSquare(state.focusSquare);
-  } catch (error) { $('status').textContent = error.message; }
+  } catch (error) {
+    state.position = new Chess(previous.fen);
+    state.lastSquares = previous.lastSquares;
+    state.selected = previous.selected;
+    state.hintSquare = previous.hintSquare;
+    drawBoard();
+    $('status').textContent = error.message;
+  }
   finally { setBusy(false); }
 }
-function chooseMove(choices) {
-  if (choices.length === 1) { void submitMove(choices[0]); return; }
+function chooseMove(choices, dropPoint) {
+  if (choices.length === 1) { void submitMove(choices[0],dropPoint); return; }
   const options = choices.map(move => {
     const button = element('button');
     button.type = 'button';
@@ -457,6 +602,7 @@ function activateSquare(square) {
   else { $('status').textContent = 'That piece cannot move to ' + square + '.'; }
 }
 $('board').addEventListener('click',event => {
+  if (suppressClick) return;
   const square = event.target.closest('[data-square]')?.dataset.square;
   if (square) activateSquare(square);
 });
@@ -474,23 +620,14 @@ $('board').addEventListener('keydown',event => {
   state.focusSquare = across[x] + down[y];
   focusBoardSquare(state.focusSquare);
 });
-$('board').addEventListener('dragstart',event => {
-  const origin = event.target.closest('[data-square]')?.dataset.square;
-  if (state.busy || state.status !== 'playing' || !origin) { event.preventDefault(); return; }
-  event.dataTransfer.setData('text/plain',origin);
-  event.dataTransfer.effectAllowed = 'move';
-});
-$('board').addEventListener('dragover',event => { if (!state.busy && state.status === 'playing') event.preventDefault(); });
-$('board').addEventListener('drop',event => {
-  event.preventDefault();
-  if (state.busy || state.status !== 'playing') return;
-  const origin = event.dataTransfer.getData('text/plain');
-  const dest = event.target.closest('[data-square]')?.dataset.square;
-  if (!/^[a-h][1-8]$/.test(origin) || state.position.get(origin)?.color !== state.position.turn() || !dest || dest === origin) return;
-  state.selected = origin;
-  activateSquare(dest);
-});
-$('flip-board').addEventListener('click',() => { state.orientation = state.orientation === 'w' ? 'b' : 'w'; drawBoard(); });
+boardElement.addEventListener('dragstart',event => event.preventDefault());
+boardElement.addEventListener('pointerdown',startDrag);
+window.addEventListener('pointermove',moveDrag,{passive:false});
+window.addEventListener('pointerup',event => finishDrag(event));
+window.addEventListener('pointercancel',event => finishDrag(event,true));
+boardElement.addEventListener('lostpointercapture',event => { if (event.target === boardElement) finishDrag(event,true); });
+window.addEventListener('blur',stopDrag);
+$('flip-board').addEventListener('click',() => { stopDrag(); state.orientation = state.orientation === 'w' ? 'b' : 'w'; drawBoard(); });
 $('next-puzzle').addEventListener('click',() => { if (state.meta) void loadPuzzle(); else void start(); });
 $('retry-puzzle').addEventListener('click',() => { if (state.puzzle) void loadPuzzle({id:state.puzzle.id}); });
 function showSolution() {

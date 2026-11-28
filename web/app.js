@@ -306,7 +306,6 @@ function presentPuzzle(puzzle) {
   $('retry-puzzle').hidden = true;
   $('reveal-solution').hidden = true;
   $('next-puzzle').querySelector('span').textContent = 'Skip puzzle';
-  $('board-id').textContent = 'Puzzle #' + puzzle.id;
   $('puzzle-rating').textContent = Number(puzzle.rating).toLocaleString();
   themeChips(puzzle.themes || []);
   $('puzzle-title').textContent = (state.orientation === 'w' ? 'White' : 'Black') + ' to move';
@@ -356,7 +355,7 @@ async function loadPuzzle({id,filters=state.filters,mode=state.mode,exclude=true
     else if (state.puzzle) $('status').textContent = error.message;
     else {
       state.status = 'error';
-      $('board-id').textContent = 'Position unavailable';
+      $('mobile-board-label').textContent = 'Position unavailable';
       $('puzzle-title').textContent = 'Unable to load';
       $('status').textContent = error.message;
     }
@@ -843,7 +842,7 @@ function route() {
     link.classList.toggle('active',active);
     if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   }
-  document.title = progress ? 'My Progress | CAU Chess Tactics Lab' : 'CAU Chess Tactics Lab | Chess Puzzle Training and Progress Tracking';
+  document.title = progress ? 'My Progress | ChessPuzzleDB' : 'ChessPuzzleDB | Chess Puzzle Training';
   if (progress) void showProgress();
 }
 window.addEventListener('hashchange',route);
@@ -854,14 +853,13 @@ async function start() {
     state.meta = meta;
     showUser(meta.user);
     void loadPlayer();
-    $('library-count').textContent = Number(meta.total).toLocaleString() + ' puzzles';
     const bandOptions = meta.bands.map(b => new Option(b + '–' + (Number(b) + 99),String(b)));
     $('band-filter').replaceChildren(new Option('All ratings',''),...bandOptions);
     const themeOptions = [...meta.themes].sort((a,b) => formatTheme(a).localeCompare(formatTheme(b))).map(item => new Option(formatTheme(item),item));
     $('theme-filter').replaceChildren(new Option('All themes',''),...themeOptions);
   } catch (error) {
     $('puzzle-title').textContent = 'Unable to load';
-    $('board-id').textContent = 'Library unavailable';
+    $('mobile-board-label').textContent = 'Library unavailable';
     $('status').textContent = error.message;
     return;
   } finally { setBusy(false); route(); }

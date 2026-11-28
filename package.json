@@ -1,5 +1,5 @@
 {
-  "name": "cau-chess-tactics-lab",
+  "name": "chesspuzzledb",
   "private": true,
   "type": "module",
   "scripts": {

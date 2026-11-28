@@ -1,4 +1,4 @@
-# CAU Chess Tactics Lab
+# ChessPuzzleDB
 
 Open the [public training board](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/) in any modern browser. A guest can play immediately. Register a player account to save completed attempts and see accuracy by rating band and theme.
 

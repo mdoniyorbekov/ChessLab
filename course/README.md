@@ -1,6 +1,6 @@
 # PostgreSQL course project
 
-This edition of CAU Chess Tactics Lab runs Flask, python-chess, PostgreSQL 16+, and the same training interface as the public site. Player data belongs to the database for that installation. The public host and the local course database have separate accounts, attempts and administrator credentials.
+This edition of ChessPuzzleDB runs Flask, python-chess, PostgreSQL 16+, and the same training interface as the public site. Player data belongs to the database for that installation. The public host and the local course database have separate accounts, attempts and administrator credentials.
 
 ## Run on Windows
 

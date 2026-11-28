@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1a2022">
-  <meta name="description" content="Practice real chess puzzles and track your accuracy by rating and theme with CAU Chess Tactics Lab, a Central Asian University database systems project.">
-  <title>CAU Chess Tactics Lab | Chess Puzzle Training and Progress Tracking</title>
+  <meta name="description" content="Practice chess puzzles and track your accuracy by rating and theme with ChessPuzzleDB.">
+  <title>ChessPuzzleDB | Chess Puzzle Training</title>
   <link rel="canonical" href="https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/">
   <link rel="icon" href="/assets/bN.png">
   <link rel="stylesheet" href="/assets/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="/style.css?v=piece-motion">
-  <script type="module" src="/app.js?v=piece-motion"></script>
+  <link rel="stylesheet" href="/style.css?v=chesspuzzledb">
+  <script type="module" src="/app.js?v=chesspuzzledb"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-content">
-      <a class="brand" href="#practice" aria-label="CAU Chess Tactics Lab home">
+      <a class="brand" href="#practice" aria-label="ChessPuzzleDB home">
         <span class="brand-icon" aria-hidden="true"><img src="/assets/wN.png" alt=""></span>
-        <span>CAU <strong>Chess Lab</strong></span>
+        <strong>ChessPuzzleDB</strong>
       </a>
       <nav aria-label="Main navigation">
         <a class="nav-item active" data-nav="practice" href="#practice"><i data-icon="puzzle"></i>Puzzles</a>
@@ -41,7 +41,6 @@
           <div class="board-frame">
             <div class="board-head">
               <span id="mobile-board-label" class="board-head-label">Loading position…</span>
-              <span class="board-head-id" id="board-id">Puzzle</span>
               <span class="clock" aria-label="Thinking time"><i data-icon="clock"></i><time id="puzzle-timer">0:00</time></span>
             </div>
             <div class="board-surface">
@@ -93,7 +92,6 @@
       <div id="progress-content" aria-live="polite"></div>
     </section>
   </main>
-  <footer class="site-footer wrap"><span>CAU Chess Tactics Lab <b aria-hidden="true">/</b> <span id="library-count">Database Systems</span></span><a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener noreferrer">Puzzles from Lichess<i data-icon="external"></i></a></footer>
   <dialog id="filter-dialog" aria-labelledby="filter-title">
     <div class="dialog-head"><h2 id="filter-title">Custom practice</h2><button type="button" class="icon-button" data-close="filter-dialog" aria-label="Close custom practice"><i data-icon="close"></i></button></div>
     <p>Pick a rating band or theme for unrated practice.</p>

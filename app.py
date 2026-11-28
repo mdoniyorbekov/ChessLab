@@ -1,4 +1,4 @@
-"""Chess Tactics Lab course server. Run course/run_local.py for a local installation."""
+"""ChessPuzzleDB course server. Run course/run_local.py for a local installation."""
 import hmac
 import io
 import os

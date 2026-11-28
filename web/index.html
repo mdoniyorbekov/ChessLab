@@ -9,26 +9,49 @@
   <link rel="canonical" href="https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/">
   <link rel="icon" href="/assets/bN.png">
   <link rel="stylesheet" href="/assets/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="/style.css?v=chesspuzzledb">
-  <script type="module" src="/app.js?v=chesspuzzledb"></script>
+  <link rel="stylesheet" href="/style.css?v=app-menu">
+  <script type="module" src="/app.js?v=app-menu"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-content">
-      <a class="brand" href="#practice" aria-label="ChessPuzzleDB home">
+      <a class="brand" href="#home" aria-label="ChessPuzzleDB home">
         <span class="brand-icon" aria-hidden="true"><img src="/assets/wN.png" alt=""></span>
         <strong>ChessPuzzleDB</strong>
       </a>
       <nav aria-label="Main navigation">
-        <a class="nav-item active" data-nav="practice" href="#practice"><i data-icon="puzzle"></i>Puzzles</a>
+        <a class="nav-item" data-nav="home" href="#home"><i data-icon="menu"></i>Home</a>
+        <a class="nav-item" data-nav="practice" href="#practice"><i data-icon="puzzle"></i>Solve puzzles</a>
         <a class="nav-item" data-nav="progress" href="#progress"><i data-icon="chart"></i>My progress</a>
+        <a class="nav-item" data-nav="statistics" href="#statistics"><i data-icon="stats"></i>Statistics</a>
+        <a class="nav-item" data-nav="settings" href="#settings"><i data-icon="gear"></i>Settings</a>
       </nav>
       <button type="button" id="account-button" class="account-button"><i data-icon="user"></i><span>Sign in</span></button>
     </div>
   </header>
   <main id="main" class="wrap" tabindex="-1">
-    <section id="practice-view" aria-labelledby="practice-title">
+    <section id="home-view" class="app-view" aria-labelledby="home-title">
+      <div class="app-page-head"><h1 id="home-title">Main menu</h1></div>
+      <section class="launch-panel" aria-labelledby="launch-title">
+        <div class="launch-content">
+          <h2 id="launch-title">Solve puzzles</h2>
+          <p>Find the best move in rated puzzles or practice a tactic of your choice.</p>
+          <a class="primary" href="#practice"><span id="launch-label">Start solving</span><i data-icon="arrow"></i></a>
+        </div>
+        <div class="menu-board" aria-hidden="true">
+          <span class="menu-light"><img src="/assets/bK.png" alt=""></span><span></span><span class="menu-light"><img src="/assets/bR.png" alt=""></span>
+          <span></span><span class="menu-light"><img src="/assets/wN.png" alt=""></span><span></span>
+          <span class="menu-light"><img src="/assets/wP.png" alt=""></span><span></span><span class="menu-light"><img src="/assets/wK.png" alt=""></span>
+        </div>
+      </section>
+      <div class="menu-grid">
+        <a class="menu-card panel" href="#progress"><span class="menu-icon"><i data-icon="chart"></i></span><h2>My progress</h2><p>Review attempts, rating and XP.</p><i data-icon="arrow"></i></a>
+        <a class="menu-card panel" href="#statistics"><span class="menu-icon"><i data-icon="stats"></i></span><h2>Statistics</h2><p>Explore accuracy, streaks and trends.</p><i data-icon="arrow"></i></a>
+        <a class="menu-card panel" href="#settings"><span class="menu-icon"><i data-icon="gear"></i></span><h2>Settings</h2><p>Customize your board and account.</p><i data-icon="arrow"></i></a>
+      </div>
+    </section>
+    <section id="practice-view" aria-labelledby="practice-title" hidden>
       <div class="puzzle-toolbar">
         <h1 id="practice-title">Puzzles</h1>
         <div class="mode-picker" aria-label="Puzzle mode">
@@ -87,9 +110,52 @@
         </aside>
       </div>
     </section>
-    <section id="progress-view" aria-labelledby="progress-title" hidden>
-      <div class="page-intro"><div><p class="overline"><span class="accent-dash"></span>Training record</p><h1 id="progress-title">My <em>progress.</em></h1><p class="intro-copy">Review your attempts and see which tactics need practice.</p></div></div>
+    <section id="progress-view" class="app-view" aria-labelledby="progress-title" hidden>
+      <div class="app-page-head"><h1 id="progress-title">My progress</h1></div>
       <div id="progress-content" aria-live="polite"></div>
+    </section>
+    <section id="statistics-view" class="app-view" aria-labelledby="statistics-title" hidden>
+      <div class="app-page-head">
+        <h1 id="statistics-title">Statistics</h1>
+        <label id="stats-period-label" hidden>Chart range
+          <select id="stats-period"><option value="28">Last 28 days</option><option value="7">Last 7 days</option></select>
+        </label>
+      </div>
+      <div id="statistics-content" aria-live="polite"></div>
+    </section>
+    <section id="settings-view" class="app-view" aria-labelledby="settings-page-title" hidden>
+      <div class="app-page-head"><h1 id="settings-page-title">Settings</h1></div>
+      <section class="panel settings-card" aria-labelledby="preferences-title">
+        <h2 id="preferences-title">Puzzle preferences</h2>
+        <div class="preference-actions">
+          <button class="secondary" type="button" data-settings="board-settings"><i data-icon="board"></i>Board &amp; pieces</button>
+          <button class="secondary" type="button" data-settings="training-settings"><i data-icon="puzzle"></i>Training feedback</button>
+        </div>
+      </section>
+      <section class="panel settings-card" aria-labelledby="account-settings-title">
+        <h2 id="account-settings-title">Account</h2>
+        <div id="settings-guest">
+          <p>Sign in to manage your username and password.</p>
+          <button id="settings-sign-in" type="button" class="primary">Sign in</button>
+        </div>
+        <div id="account-settings-forms" hidden>
+          <form id="profile-settings" class="profile-form">
+            <h3>Username</h3>
+            <label>New username<input id="profile-username" name="username" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9_\-]+" required></label>
+            <button class="primary" type="submit">Save username</button>
+            <p class="form-message" id="profile-message" role="status" hidden></p>
+          </form>
+          <form id="password-settings" class="profile-form">
+            <h3>Change password</h3>
+            <p>Your other sessions will be signed out.</p>
+            <label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label>
+            <label>New password<input name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+            <label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+            <button class="primary" type="submit">Update password</button>
+            <p class="form-message" id="password-message" role="status" hidden></p>
+          </form>
+        </div>
+      </section>
     </section>
   </main>
   <dialog id="filter-dialog" aria-labelledby="filter-title">
@@ -120,7 +186,7 @@
       <p id="account-error" class="form-error" role="alert" hidden></p><button type="submit" id="account-submit" class="primary w-100">Sign in</button>
       <button type="button" id="auth-switch" class="switch-link">Create an account</button>
     </form>
-    <div id="signed-in-actions" hidden><button class="secondary w-100" id="sign-out" type="button">Sign out</button><p class="form-error" id="logout-error" role="alert" hidden></p></div>
+    <div id="signed-in-actions" hidden><a class="primary w-100" href="#settings" id="open-account-settings">Account settings</a><button class="secondary w-100" id="sign-out" type="button">Sign out</button><p class="form-error" id="logout-error" role="alert" hidden></p></div>
   </dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-head"><h2 id="settings-title">Settings</h2><button type="button" class="icon-button" data-close="settings-dialog" aria-label="Close settings"><i data-icon="close"></i></button></div>

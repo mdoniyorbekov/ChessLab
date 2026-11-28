@@ -66,6 +66,8 @@ ALTER TABLE attempts
     ADD COLUMN IF NOT EXISTS hinted boolean NOT NULL DEFAULT false,
     ADD COLUMN IF NOT EXISTS rated boolean NOT NULL DEFAULT false;
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_version int NOT NULL DEFAULT 0;
+
 CREATE TABLE IF NOT EXISTS training_hints (
     user_id int NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     puzzle_id varchar(10) NOT NULL REFERENCES puzzles(puzzle_id) ON DELETE CASCADE,

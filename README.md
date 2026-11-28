@@ -2,6 +2,8 @@
 
 Open the [public training board](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/) in any modern browser. A guest can play immediately. Register a player account to save completed attempts and see accuracy by rating band and theme.
 
+The main menu opens **Solve puzzles**, **My progress**, **Statistics**, and **Settings**. Statistics shows clean rated solve rate, current and best clean streaks, solve times and daily activity and rating charts. Choose a seven-day or 28-day chart range. Account settings let you rename your account and update your password. A password change keeps the current browser signed in and revokes other sessions.
+
 Open **Settings** beneath the board to choose a theme and piece set or adjust training feedback. A live board preview shows appearance changes, and the browser saves your preferences. After a missed puzzle, use **Retry** for a new attempt or **Show solution** to review the line.
 
 **Rated puzzles** start at a player rating of 1,200 and favor untried puzzles near that rating. A first, unassisted solve earns rating and 10–20 XP. A first miss or a hint-assisted finish costs rating. An assisted solve earns 5 XP. The rating change uses an Elo expectation with K=32 and a floor of 100. Every 100 XP advances one level. Custom puzzles and repeats count toward attempt history without changing rating or XP. A hint highlights the piece to move. Thinking time is measured for the whole run and appears in completed attempt history.

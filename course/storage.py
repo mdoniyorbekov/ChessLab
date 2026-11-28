@@ -150,3 +150,37 @@ def progress(connection, user_id):
     """, params).fetchall()
     return dict(summary=summary, history=history, bands=bands, themes=themes,
                 player=player(connection, user_id))
+
+
+def statistics(connection, uid):
+    summary = connection.execute("""
+        SELECT count(*) AS attempts, count(DISTINCT puzzle_id) AS unique_puzzles,
+           count(*) FILTER (WHERE is_correct) AS solved, count(*) FILTER (WHERE rated) AS rated,
+           count(*) FILTER (WHERE rated AND is_correct AND NOT hinted) AS clean,
+           count(*) FILTER (WHERE rated AND hinted) AS hinted,
+           round(avg(elapsed_seconds) FILTER (WHERE is_correct))::int AS average_time,
+           min(elapsed_seconds) FILTER (WHERE is_correct) AS fastest_time,
+           1200+coalesce(sum(rating_delta),0) AS rating
+        FROM attempts WHERE user_id=%s
+    """, (uid,)).fetchone()
+    days = connection.execute("""
+        SELECT to_char(attempted_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS day,
+           count(*) AS attempts, count(*) FILTER (WHERE is_correct) AS solved, sum(rating_delta) AS delta
+        FROM attempts WHERE user_id=%s
+        AND attempted_at >= (date_trunc('day',now() AT TIME ZONE 'UTC')-interval '27 days') AT TIME ZONE 'UTC'
+        GROUP BY day ORDER BY day
+    """, (uid,)).fetchall()
+    attempts = connection.execute("""
+        SELECT is_correct AND NOT hinted AS clean FROM attempts
+        WHERE user_id=%s AND rated ORDER BY attempt_id
+    """, (uid,))
+    current = best = 0
+    for attempt in attempts:
+        current = current+1 if attempt["clean"] else 0
+        best = max(current,best)
+    themes = connection.execute("""
+        SELECT t.name AS theme,count(*) AS attempts,count(*) FILTER (WHERE a.is_correct) AS solved
+        FROM attempts a JOIN puzzle_themes pt USING(puzzle_id) JOIN themes t USING(theme_id)
+        WHERE a.user_id=%s GROUP BY t.name HAVING count(*)>=3 ORDER BY attempts DESC,t.name
+    """, (uid,)).fetchall()
+    return dict(summary=summary,days=days,streak=dict(current=current,best=best),themes=themes)

@@ -118,6 +118,26 @@ class CourseTests(unittest.TestCase):
         self.assertGreater(score["delta"], 0)
         self.assertGreaterEqual(score["earned"], 10)
         self.assertEqual(self.client.get("/api/progress").json["player"], score["player"])
+        data = self.client.get("/api/statistics").json
+        self.assertEqual((data["summary"]["rated"],data["summary"]["clean"],data["summary"]["hinted"]),(2,1,1))
+        self.assertEqual(data["streak"],{"current":1,"best":1})
+        self.assertEqual(data["days"][0]["attempts"],2)
+
+    def test_account_settings(self):
+        account = self.register()
+        second = self.app.test_client()
+        self.assertEqual(second.post("/api/login",json=account).status_code,200)
+        rename = "new_" + uuid4().hex[:10]
+        self.assertEqual(self.client.post("/api/account/profile",json={"username":rename}).json["username"],rename)
+        self.assertEqual(second.get("/api/meta").json["user"]["username"],rename)
+        new = "new-synthetic-password"
+        changes = dict(current_password=account["password"],new_password=new,confirm_password=new)
+        self.assertEqual(self.client.post("/api/account/password",json={**changes,"current_password":"wrong"}).status_code,403)
+        self.assertEqual(self.client.post("/api/account/password",json=changes).status_code,200)
+        self.assertEqual(self.client.get("/api/player").status_code,200)
+        self.assertEqual(second.get("/api/player").status_code,401)
+        self.assertEqual(second.post("/api/login",json=dict(username=rename,password=account["password"])).status_code,401)
+        self.assertEqual(second.post("/api/login",json=dict(username=rename,password=new)).status_code,200)
 
     def test_04_authentication_and_visibility(self):
         data = self.register()

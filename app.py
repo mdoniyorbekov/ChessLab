@@ -60,6 +60,12 @@ def create_app(config=None):
     def same_origin():
         if request.method == "POST" and request.headers.get("Sec-Fetch-Site") == "cross-site":
             abort(403, "Cross-site form submission is disabled.")
+        if request.path.startswith("/api/") and "uid" in session:
+            with db() as conn:
+                user = conn.execute("SELECT auth_version FROM users WHERE user_id=%s",
+                                    (session["uid"],)).fetchone()
+            if not user or user["auth_version"] != session.get("auth_version", 0):
+                session.clear()
 
     @app.after_request
     def headers(response):
@@ -136,14 +142,63 @@ def create_app(config=None):
         with db() as conn:
             # Prioritize the username if a historical account used an email as its display name.
             user = conn.execute("""
-                SELECT user_id,username,password_hash FROM users WHERE lower(username)=lower(%s)
+                SELECT user_id,username,password_hash,auth_version FROM users WHERE lower(username)=lower(%s)
                 OR lower(email)=lower(%s) ORDER BY (lower(username)=lower(%s)) DESC LIMIT 1
             """, (identity, identity, identity)).fetchone()
         if not user or len(password) > 128 or not check_password_hash(user["password_hash"], password):
             abort(401, "The login details did not match an account.")
         session.clear()
         session["uid"] = user["user_id"]
+        session["auth_version"] = user["auth_version"]
         return dict(username=user["username"])
+
+    @app.post("/api/account/profile")
+    def update_profile():
+        uid = session.get("uid")
+        if not uid:
+            abort(401, "Sign in to change your account settings.")
+        username = api_text(body(), "username").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{3,50}", username):
+            abort(400, "Use 3–50 letters, numbers, hyphens or underscores for your username.")
+        try:
+            with db() as conn:
+                row = conn.execute("""
+                    UPDATE users SET username=%s WHERE user_id=%s AND auth_version=%s RETURNING username
+                """, (username,uid,session.get("auth_version", 0))).fetchone()
+        except psycopg.errors.UniqueViolation:
+            abort(409, "That username is already taken.")
+        if not row:
+            abort(409, "Your account changed. Sign in again.")
+        return row
+
+    @app.post("/api/account/password")
+    def update_password():
+        uid = session.get("uid")
+        if not uid:
+            abort(401, "Sign in to change your account settings.")
+        data = body()
+        current = api_text(data,"current_password")
+        new = api_text(data,"new_password")
+        if not current or len(current) > 256:
+            abort(400, "Enter your current password.")
+        if not 8 <= len(new) <= 128:
+            abort(400, "Use 8–128 characters for the new password.")
+        if new != api_text(data,"confirm_password"):
+            abort(400, "The new passwords do not match.")
+        if new == current:
+            abort(400, "Choose a different password.")
+        with db() as conn:
+            user = conn.execute("SELECT password_hash FROM users WHERE user_id=%s", (uid,)).fetchone()
+            if not user or not check_password_hash(user["password_hash"], current):
+                abort(403, "The current password is incorrect.")
+            row = conn.execute("""
+                UPDATE users SET password_hash=%s,auth_version=auth_version+1
+                WHERE user_id=%s AND auth_version=%s RETURNING username,auth_version
+            """, (generate_password_hash(new),uid,session.get("auth_version",0))).fetchone()
+        if not row:
+            abort(409, "Your account changed. Sign in again.")
+        session["auth_version"] = row["auth_version"]
+        return dict(username=row["username"])
 
     @app.post("/api/logout")
     def logout():
@@ -288,6 +343,13 @@ def create_app(config=None):
             abort(401, "Sign in to see your progress.")
         with db() as conn:
             return storage.progress(conn, session["uid"])
+
+    @app.get("/api/statistics")
+    def statistics():
+        if "uid" not in session:
+            abort(401, "Sign in to see your statistics.")
+        with db() as conn:
+            return storage.statistics(conn, session["uid"])
 
     def require_admin():
         auth = request.authorization

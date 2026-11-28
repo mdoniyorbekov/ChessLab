@@ -11,15 +11,47 @@ function output(value,status=200,headers={}) {
   return Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 }
 async function sessionResponse(user,env) {
-  const token=await sign({kind:'session',uid:user.user_id,name:user.username},env.SIGNING_SECRET,week);
+  const token=await sign({kind:'session',uid:user.user_id,version:user.auth_version??0},env.SIGNING_SECRET,week);
   return output({username:user.username},200,{'Set-Cookie':sessionCookie(token,week)});
+}
+function validUsername(username) {
+  assert(typeof username==='string' && /^[A-Za-z0-9_-]{3,50}$/.test(username),400,
+    'Use 3–50 letters, numbers, hyphens or underscores for your username.');
+}
+async function updateAccount(path,db,env,who,input) {
+  assert(who?.uid,401,'Sign in to change your account settings.');
+  const uid=who.uid;
+  if(path==='/api/account/profile') {
+    const username=typeof input.username==='string' ? input.username.trim() : null;
+    validUsername(username);
+    try {
+      const row=await db.prepare('UPDATE users SET username=? WHERE user_id=? AND auth_version=? RETURNING user_id,username,auth_version')
+        .bind(username,uid,who.version).first();
+      assert(row,409,'Your account changed. Sign in again.');
+      return output({username:row.username});
+    } catch(error) {
+      if (/unique/i.test(error.message)) throw new ApiError(409,'That username is already taken.');
+      throw error;
+    }
+  }
+  const {current_password:current,new_password:next,confirm_password:confirmation}=input;
+  assert(typeof current==='string' && current.length<=256,400,'Enter your current password.');
+  assert(typeof next==='string' && next.length>=8 && next.length<=128,400,'Use 8–128 characters for the new password.');
+  assert(next===confirmation,400,'The new passwords do not match.');
+  assert(next!==current,400,'Choose a different password.');
+  const row=await db.prepare('SELECT password_hash FROM users WHERE user_id=?').bind(uid).first();
+  assert(await matches(current,row.password_hash),403,'The current password is incorrect.');
+  const updated=await db.prepare('UPDATE users SET password_hash=?,auth_version=auth_version+1 WHERE user_id=? AND auth_version=? RETURNING user_id,username,auth_version')
+    .bind(await passwordHash(next),uid,who.version).first();
+  assert(updated,409,'Your account changed. Sign in again.');
+  return sessionResponse(updated,env);
 }
 async function account(path,db,env,input) {
   const username=String(input.username??'').trim(),email=String(input.email??'').trim().toLowerCase();
   const password=input.password;
   assert(typeof password==='string' && password.length<=256,400,'Enter a password of at most 256 characters.');
   if (path==='/api/register') {
-    assert(/^[A-Za-z0-9_-]{3,50}$/.test(username),400,'Use 3–50 letters, numbers, hyphens or underscores for your username.');
+    validUsername(username);
     assert(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length<=255,400,'Enter a valid email address.');
     assert(password.length>=8,400,'Use at least 8 characters for your password.');
     const hash=await passwordHash(password);
@@ -122,6 +154,34 @@ async function progress(db,who) {
   const [summary,history,bands,themes]=await db.batch(queries.map(sql=>db.prepare(sql).bind(who.uid)));
   return output({summary:summary.results[0],history:history.results.map(h=>({...h,is_correct:!!h.is_correct})),bands:bands.results,themes:themes.results,player:await player(db,who.uid)});
 }
+async function statistics(db,who) {
+  assert(who?.uid,401,'Sign in to see your statistics.');
+  const queries=[
+    `SELECT count(*) AS attempts, count(DISTINCT puzzle_id) AS unique_puzzles,
+       coalesce(sum(is_correct),0) AS solved, coalesce(sum(rated),0) AS rated,
+       count(CASE WHEN rated=1 AND is_correct=1 AND hinted=0 THEN 1 END) AS clean,
+       count(CASE WHEN rated=1 AND hinted=1 THEN 1 END) AS hinted,
+       round(avg(CASE WHEN is_correct=1 THEN elapsed_seconds END)) AS average_time,
+       min(CASE WHEN is_correct=1 THEN elapsed_seconds END) AS fastest_time,
+       1200+coalesce(sum(rating_delta),0) AS rating
+     FROM attempts WHERE user_id=?`,
+    `SELECT substr(attempted_at,1,10) AS day,count(*) AS attempts,sum(is_correct) AS solved,
+       sum(rating_delta) AS delta FROM attempts
+     WHERE user_id=? AND attempted_at>=date('now','-27 days') GROUP BY day ORDER BY day`,
+    `SELECT CASE WHEN is_correct=1 AND hinted=0 THEN 1 ELSE 0 END AS clean
+     FROM attempts WHERE user_id=? AND rated=1 ORDER BY attempt_id`,
+    `SELECT t.name AS theme,count(*) AS attempts,sum(a.is_correct) AS solved
+     FROM attempts a JOIN puzzle_themes pt USING(puzzle_id) JOIN themes t USING(theme_id)
+     WHERE a.user_id=? GROUP BY t.name HAVING count(*)>=3 ORDER BY attempts DESC,t.name`
+  ];
+  const [summary,days,streak,themes]=await db.batch(queries.map(sql=>db.prepare(sql).bind(who.uid)));
+  let current=0,best=0;
+  for(const row of streak.results) {
+    current=row.clean?current+1:0;
+    best=Math.max(best,current);
+  }
+  return output({summary:summary.results[0],days:days.results,streak:{current,best},themes:themes.results});
+}
 async function handle(request,env) {
   const url=new URL(request.url),path=url.pathname;
   const admin=path==='/admin'||path.startsWith('/api/admin/');
@@ -147,13 +207,20 @@ async function handle(request,env) {
     assert(input && typeof input==='object' && !Array.isArray(input),400,'Expected a JSON object.');
   }
   if(admin) return output(await manage(request,env,path,input));
-  const db=env.DB,who=await identity(request,env);
+  const db=env.DB;
+  let who=await identity(request,env);
+  if(who?.uid) {
+    const user=await db.prepare('SELECT username,auth_version FROM users WHERE user_id=?').bind(who.uid).first();
+    const version=who.version??0;
+    who=user && user.auth_version===version ? {...who,name:user.username,version} : null;
+  }
   if(path==='/api/meta' && request.method==='GET'){
     const [total,tags,featured]=await db.batch([db.prepare('SELECT COUNT(*) AS n FROM puzzles'),db.prepare('SELECT name FROM themes ORDER BY name'),db.prepare("SELECT puzzle_id FROM puzzles ORDER BY puzzle_id!='0Bir2',rating LIMIT 1")]);
     return output({total:total.results[0].n,themes:tags.results.map(x=>x.name),bands,user:who?.uid?{username:who.name}:null,featured:featured.results[0]?.puzzle_id??null});
   }
   if(path==='/api/puzzles' && request.method==='GET') return pick(url,db,env,who);
   if(path==='/api/progress' && request.method==='GET') return progress(db,who);
+  if(path==='/api/statistics' && request.method==='GET') return statistics(db,who);
   if(path==='/api/player' && request.method==='GET') {
     assert(who?.uid,401,'Sign in to see your puzzle rating.');
     return output(await player(db,who.uid));
@@ -161,6 +228,7 @@ async function handle(request,env) {
   if(request.method==='POST') {
     if(path==='/api/move') return move(db,env,who,input);
     if(path==='/api/hint') return hint(db,env,who,input);
+    if(['/api/account/profile','/api/account/password'].includes(path)) return updateAccount(path,db,env,who,input);
     if(['/api/login','/api/register'].includes(path)) return account(path,db,env,input);
     if(path==='/api/logout') return output({ok:true},200,{'Set-Cookie':sessionCookie('',0)});
   }

@@ -5,7 +5,8 @@ const timestamp = () => text().notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%
 const validMove = (c: ReturnType<typeof sql>) => sql`(${c} GLOB '[a-h][1-8][a-h][1-8]' OR ${c} GLOB '[a-h][1-8][a-h][1-8][qrbn]')`;
 export const users = sqliteTable('users', {
   user_id: integer().primaryKey(), username: text().notNull().unique(),
-  email: text().notNull().unique(), password_hash: text().notNull(), created_at: timestamp()
+  email: text().notNull().unique(), password_hash: text().notNull(), created_at: timestamp(),
+  auth_version:integer().notNull().default(0)
 });
 export const puzzles = sqliteTable('puzzles', {
   puzzle_id: text().primaryKey(), fen: text().notNull(), rating: integer().notNull(),

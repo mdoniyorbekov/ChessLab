@@ -4,6 +4,8 @@ const $ = (id) => document.getElementById(id);
 const files = 'abcdefgh';
 const names = {p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king'};
 const drawing = {
+  menu:'<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>',
+  stats:'<path d="M4 4v16h16M7 14l4-4 3 2 5-6m-4 0h4v4"/>',
   board:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/><path d="M4 4h7v7H4zm9 9h7v7h-7z" fill="currentColor" stroke="none"/>',
   puzzle:'<path d="M9 3H5a2 2 0 0 0-2 2v4a3 3 0 0 1 0 6v4a2 2 0 0 0 2 2h4a3 3 0 0 1 6 0h4a2 2 0 0 0 2-2v-4a3 3 0 0 1 0-6V5a2 2 0 0 0-2-2h-4a3 3 0 0 1-6 0Z"/>',
   gear:'<path d="m9 3-.7 2.7-2 .9-2.5-.8-1.6 2.8 2 1.9v2.9l-2 1.8 1.6 2.8 2.5-.8 2 .9.7 2.9h4l.7-2.9 2-.9 2.5.8 1.6-2.8-2-1.8v-2.9l2-1.9-1.6-2.8-2.5.8-2-.9L13 3z"/><circle cx="11" cy="12" r="3"/>',
@@ -29,7 +31,8 @@ const state = {
   meta:null, user:null, puzzle:null, position:null, orientation:'w', selected:null, focusSquare:null,
   lastSquares:[], moves:[], solution:[], status:'loading', run:null, busy:false,
   filters:{band:'',theme:'',untried:false}, mode:'rated', hintSquare:null, usedHint:false,
-  started:0, elapsed:0, player:null, registration:false, progressRequest:0
+  started:0, elapsed:0, player:null, registration:false, progressRequest:0,
+  statisticsRequest:0, statistics:null, view:null
 };
 function duration(seconds) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
@@ -142,7 +145,11 @@ function playMoveSound(status) {
   tone.stop(start + .17);
 }
 for (const button of document.querySelectorAll('[data-settings]')) {
-  button.addEventListener('click',() => settingsDialog.showModal());
+  button.addEventListener('click',() => {
+    const section = button.dataset.settings || 'board-settings';
+    settingsDialog.querySelector('[data-settings-panel="' + section + '"]').click();
+    settingsDialog.showModal();
+  });
 }
 for (const button of document.querySelectorAll('[data-settings-panel]')) {
   button.addEventListener('click',() => {
@@ -211,6 +218,12 @@ function showUser(user) {
   $('account-button').querySelector('span').textContent = user?.username || 'Sign in';
   $('account-button').setAttribute('aria-label',user ? 'Account for ' + user.username : 'Sign in');
   $('untried-label').hidden = !user;
+  $('settings-guest').hidden = !!user;
+  $('account-settings-forms').hidden = !user;
+  $('profile-username').value = user?.username || '';
+  $('password-settings').reset();
+  showText('profile-message','');
+  showText('password-message','');
   if (!user) {
     $('untried-filter').checked = false;
     state.filters.untried = false;
@@ -287,6 +300,7 @@ function drawLine(id, moves) {
 function presentPuzzle(puzzle) {
   state.position = new Chess(puzzle.fen);
   state.puzzle = puzzle;
+  $('launch-label').textContent = 'Resume solving';
   state.orientation = state.position.turn();
   state.run = puzzle.run;
   state.status = 'playing';
@@ -719,10 +733,13 @@ async function afterAuth(user) {
   // The server binds each run to the identity that opened the puzzle.
   if (state.puzzle) await loadPuzzle({id:state.puzzle.id,exclude:false});
   await loadPlayer();
-  if (location.hash === '#progress') await showProgress();
+  if (state.view === 'progress') await showProgress();
+  if (state.view === 'statistics') await showStatistics();
 }
 $('account-button').addEventListener('click',openAccount);
 $('guest-rating').addEventListener('click',openAccount);
+$('settings-sign-in').addEventListener('click',openAccount);
+$('open-account-settings').addEventListener('click',() => $('account-dialog').close());
 $('auth-switch').addEventListener('click',() => authFields(!state.registration));
 for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click',() => $(button.dataset.close).close());
 for (const dialog of document.querySelectorAll('dialog')) {
@@ -750,6 +767,34 @@ $('sign-out').addEventListener('click',async () => {
   catch (error) { showText('logout-error',error.message); }
   finally { $('sign-out').disabled = false; }
 });
+for (const [formId, endpoint, messageId, success] of [
+  ['profile-settings','profile','profile-message','Username updated.'],
+  ['password-settings','password','password-message','Password updated. Your other sessions were signed out.']
+]) {
+  const form = $(formId);
+  form.addEventListener('submit',async event => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const message = $(messageId);
+    const data = Object.fromEntries(new FormData(form));
+    button.disabled = true;
+    message.classList.remove('form-error');
+    showText(messageId,'');
+    try {
+      const account = await api('account/' + endpoint,data);
+      if (endpoint === 'profile') {
+        state.user.username = account.username;
+        $('profile-username').value = account.username;
+        $('account-button').querySelector('span').textContent = account.username;
+        $('account-button').setAttribute('aria-label','Account for ' + account.username);
+      } else form.reset();
+      showText(messageId,success);
+    } catch (error) {
+      message.classList.add('form-error');
+      showText(messageId,error.message);
+    } finally { button.disabled = false; }
+  });
+}
 function emptyPanel(title,text,actionLabel,onClick) {
   const panel = element('div',undefined,'progress-empty panel');
   panel.append(element('h2',title),element('p',text));
@@ -832,18 +877,163 @@ async function showProgress() {
     if (version === state.progressRequest) target.replaceChildren(emptyPanel('Unable to load results',error.message,'Try again',showProgress));
   }
 }
+function metricsCard(label,value,detail) {
+  const card = element('article',undefined,'panel metric-card');
+  card.append(element('h2',label),element('strong',value),element('p',detail));
+  return card;
+}
+function chartDays(data) {
+  const daysByDate = new Map(data.days.map(day => [day.day,day]));
+  let rating = data.summary.rating - data.days.reduce((sum,day) => sum + day.delta,0);
+  return Array.from({length:28},(_,index) => {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - 27 + index);
+    const key = date.toISOString().slice(0,10);
+    const day = daysByDate.get(key) || {day:key,attempts:0,solved:0,delta:0};
+    rating += day.delta;
+    return {...day,rating};
+  });
+}
+function chartDate(day) {
+  return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(day.day));
+}
+function drawRating(canvas,days) {
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const ratings = days.map(day => day.rating);
+  const low = Math.min(...ratings) - 5, high = Math.max(...ratings) + 5;
+  const left=8, top=10, right=canvas.width-8, bottom=canvas.height-10;
+  for (let step=0; step<=4; step++) {
+    const y=top + (bottom-top)*step/4;
+    context.strokeStyle='#394749';
+    context.lineWidth=1;
+    context.beginPath();
+    context.moveTo(left,y);
+    context.lineTo(right,y);
+    context.stroke();
+  }
+  const points=ratings.map((rating,index)=>[
+    left + (right-left)*index/(ratings.length-1), bottom - (bottom-top)*(rating-low)/(high-low)]);
+  context.beginPath();
+  for (const [index,[x,y]] of points.entries()) {
+    if (index===0) context.moveTo(x,y);
+    else context.lineTo(x,y);
+  }
+  context.strokeStyle='#a9d67a';
+  context.lineWidth=3;
+  context.lineJoin='round';
+  context.stroke();
+  const [x,y]=points.at(-1);
+  context.beginPath();
+  context.arc(x,y,4,0,Math.PI*2);
+  context.fillStyle='#c8e5a9';
+  context.fill();
+}
+function renderStatistics(data) {
+  const target = $('statistics-content');
+  const stats = data.summary;
+  const metrics = element('div',undefined,'metrics-grid');
+  metrics.append(
+    metricsCard('Solve accuracy',percent(stats.solved,stats.attempts),stats.solved + ' solved out of ' + stats.attempts),
+    metricsCard('Unassisted rated solves',percent(stats.clean,stats.rated),stats.clean + ' clean solves out of ' + stats.rated + ' rated'),
+    metricsCard('Clean solve streak',data.streak.current,'Best streak: ' + data.streak.best),
+    metricsCard('Average solve time',stats.average_time == null ? '–' : duration(stats.average_time),
+      stats.fastest_time == null ? 'Waiting for a timed solve' : 'Fastest: ' + duration(stats.fastest_time)),
+    metricsCard('Puzzle variety',stats.unique_puzzles,'Distinct puzzles attempted'),
+    metricsCard('Rated hint rate',percent(stats.hinted,stats.rated),stats.hinted + ' rated attempts with a hint')
+  );
+  const days = chartDays(data).slice(-Number($('stats-period').value));
+  const charts = element('div',undefined,'statistics-charts');
+  const attempted = days.reduce((sum,day) => sum+day.attempts,0);
+  const activity = element('section',undefined,'panel chart-card');
+  activity.append(element('h2','Daily activity'),element('p',attempted + ' completed attempts · UTC','chart-meta'));
+  const bars = element('div',undefined,'activity-bars');
+  const peak = Math.max(1,...days.map(day => day.attempts));
+  bars.style.setProperty('--days',days.length);
+  bars.setAttribute('aria-hidden','true');
+  for (const day of days) {
+    const slot = element('div',undefined,'activity-slot');
+    const bar = element('div',undefined,'activity-bar');
+    const solved = element('div',undefined,'activity-solved');
+    bar.style.height = Math.max(2,100*day.attempts/peak) + '%';
+    solved.style.height = (day.attempts ? 100*day.solved/day.attempts : 0) + '%';
+    slot.title = chartDate(day) + ': ' + day.solved + ' solved of ' + day.attempts;
+    bar.append(solved);
+    slot.append(bar);
+    bars.append(slot);
+  }
+  const makeDates = () => {
+    const axis = element('div',undefined,'chart-axis');
+    axis.append(element('span',chartDate(days[0])),element('span',chartDate(days.at(-1))));
+    return axis;
+  };
+  const legend = element('p','Green shows solved attempts.','chart-meta');
+  activity.append(bars,makeDates(),legend);
+
+  const rating = element('section',undefined,'panel chart-card');
+  const delta = days.reduce((sum,day) => sum+day.delta,0);
+  const canvas = element('canvas',undefined,'rating-chart');
+  canvas.width=680;
+  canvas.height=176;
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label','Daily ending puzzle rating. Current rating ' + stats.rating + '. Net change ' + delta + '.');
+  rating.append(element('h2','Rating trend'),element('p',stats.rating.toLocaleString() + ' current rating · ' +
+    (delta>0 ? '+' : '') + delta + ' in this period','chart-meta'),canvas,makeDates());
+  drawRating(canvas,days);
+  charts.append(activity,rating);
+
+  const details = element('details',undefined,'panel statistical-details');
+  details.append(element('summary','Daily numbers'),reportTable('Daily activity and rating',
+    ['Date','Attempts','Solved','End rating'],days.slice().reverse().map(day=>[chartDate(day),day.attempts,day.solved,day.rating])));
+  const comparison = reportTable('Theme performance',['Theme','Attempts','Accuracy'],
+    [...data.themes].sort((a,b)=>b.solved/b.attempts-a.solved/a.attempts || b.attempts-a.attempts)
+      .map(row=>[formatTheme(row.theme),row.attempts,percent(row.solved,row.attempts)]));
+  if (!data.themes.length) comparison.querySelector('.muted').textContent = 'Complete three attempts in a theme to compare your accuracy.';
+  target.replaceChildren(metrics,charts,details,comparison);
+}
+async function showStatistics() {
+  const version = ++state.statisticsRequest;
+  const target = $('statistics-content');
+  state.statistics = null;
+  $('stats-period-label').hidden = true;
+  if (!state.user) {
+    target.replaceChildren(emptyPanel('Your puzzle statistics','Sign in to see your solve rate, timing, streaks and rating trend.','Sign in',openAccount));
+    return;
+  }
+  target.replaceChildren(element('p','Loading statistics…','status-text'));
+  try {
+    const data = await api('statistics');
+    if (version !== state.statisticsRequest || state.view !== 'statistics') return;
+    state.statistics = data;
+    $('stats-period-label').hidden = false;
+    renderStatistics(data);
+  } catch (error) {
+    if (version === state.statisticsRequest) target.replaceChildren(emptyPanel('Unable to load statistics',error.message,'Try again',showStatistics));
+  }
+}
+$('stats-period').addEventListener('change',() => { if (state.statistics) renderStatistics(state.statistics); });
+const appPages = {home:'Home',practice:'Solve puzzles',progress:'My progress',statistics:'Statistics',settings:'Settings'};
 function route() {
-  const progress = location.hash === '#progress';
-  if (progress && document.body.classList.contains('board-focus')) void leaveFocusMode();
-  $('practice-view').hidden = progress;
-  $('progress-view').hidden = !progress;
+  const hash = location.hash.slice(1);
+  const target = Object.hasOwn(appPages,hash) ? hash :
+    !hash && new URLSearchParams(location.search).has('puzzle') ? 'practice' : 'home';
+  const changed = state.view !== target;
+  state.view = target;
+  if (target !== 'practice' && document.body.classList.contains('board-focus')) void leaveFocusMode();
+  for (const page of Object.keys(appPages)) $(page + '-view').hidden = page !== target;
   for (const link of document.querySelectorAll('[data-nav]')) {
-    const active = link.dataset.nav === (progress ? 'progress' : 'practice');
+    const active = link.dataset.nav === target;
     link.classList.toggle('active',active);
     if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   }
-  document.title = progress ? 'My Progress | ChessPuzzleDB' : 'ChessPuzzleDB | Chess Puzzle Training';
-  if (progress) void showProgress();
+  document.title = target === 'home' ? 'ChessPuzzleDB | Chess Puzzle Training' : appPages[target] + ' | ChessPuzzleDB';
+  if (changed) window.scrollTo(0,0);
+  if (target === 'progress') void showProgress();
+  if (target === 'statistics') void showStatistics();
+  if (target === 'practice' && state.meta && !state.puzzle && !state.busy) {
+    const requested = new URLSearchParams(location.search).get('puzzle');
+    void loadPuzzle({id:requested && /^[A-Za-z0-9]{1,10}$/.test(requested) ? requested : state.user ? undefined : state.meta.featured || undefined});
+  }
 }
 window.addEventListener('hashchange',route);
 async function start() {
@@ -863,8 +1053,6 @@ async function start() {
     $('status').textContent = error.message;
     return;
   } finally { setBusy(false); route(); }
-  const requested = new URLSearchParams(location.search).get('puzzle');
-  await loadPuzzle({id:requested && /^[A-Za-z0-9]{1,10}$/.test(requested) ? requested : state.user ? undefined : state.meta.featured || undefined});
 }
 refreshSettings();
 route();

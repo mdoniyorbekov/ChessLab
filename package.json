@@ -1,0 +1,17 @@
+{
+  "name": "cau-chess-tactics-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node hosted/build.mjs",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "drizzle-kit": "0.31.8",
+    "drizzle-orm": "0.44.7"
+  }
+}

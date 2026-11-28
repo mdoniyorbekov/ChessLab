@@ -1,0 +1,154 @@
+import { Chess } from 'chess.js';
+import { assert, ApiError, identity, matches, passwordHash, sessionCookie, sign, verify } from './auth.js';
+import { isAdmin, manage, play } from './catalog.js';
+import { assets } from './generated-assets.js';
+
+const week=7*24*3600;
+const bands=Array.from({length:19},(_,i)=>800+100*i);
+const results=async(stmt)=>(await stmt.all()).results;
+function output(value,status=200,headers={}) {
+  return Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
+}
+async function sessionResponse(user,env) {
+  const token=await sign({kind:'session',uid:user.user_id,name:user.username},env.SIGNING_SECRET,week);
+  return output({username:user.username},200,{'Set-Cookie':sessionCookie(token,week)});
+}
+async function account(path,db,env,input) {
+  const username=String(input.username??'').trim(),email=String(input.email??'').trim().toLowerCase();
+  const password=input.password;
+  assert(typeof password==='string' && password.length<=256,400,'Enter a password of at most 256 characters.');
+  if (path==='/api/register') {
+    assert(/^[A-Za-z0-9_-]{3,50}$/.test(username),400,'Use 3–50 letters, numbers, hyphens or underscores for your username.');
+    assert(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length<=255,400,'Enter a valid email address.');
+    assert(password.length>=8,400,'Use at least 8 characters for your password.');
+    const hash=await passwordHash(password);
+    try {
+      const user=await db.prepare('INSERT INTO users(username,email,password_hash) VALUES(?,?,?) RETURNING user_id,username').bind(username,email,hash).first();
+      return sessionResponse(user,env);
+    } catch(e) { if (/unique/i.test(e.message)) throw new ApiError(409,'That username or email is already registered.'); throw e; }
+  }
+  const login=username || email;
+  const user=await db.prepare('SELECT * FROM users WHERE username=? OR email=? LIMIT 1').bind(login,login.toLowerCase()).first();
+  const valid=await matches(password,user?.password_hash??'AAAAAAAAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+  assert(user && valid,401,'The username or password is incorrect.');
+  return sessionResponse(user,env);
+}
+async function pick(url,db,env,who) {
+  const q=url.searchParams, where=[],args=[];
+  const id=q.get('id'),band=q.get('band'),theme=q.get('theme');
+  if (id) {where.push('p.puzzle_id=?');args.push(id);}
+  if (band) {
+    assert(bands.includes(Number(band)),400,'Choose a valid rating band.');
+    where.push('p.rating BETWEEN ? AND ?');args.push(+band,+band+99);
+  }
+  if (theme) {
+    where.push('EXISTS (SELECT 1 FROM puzzle_themes pt JOIN themes t USING(theme_id) WHERE pt.puzzle_id=p.puzzle_id AND t.name=?)');
+    args.push(theme);
+  }
+  if (q.get('untried')==='1') {
+    assert(who?.uid,401,'Sign in to filter for untried puzzles.');
+    where.push('NOT EXISTS (SELECT 1 FROM attempts a WHERE a.puzzle_id=p.puzzle_id AND a.user_id=?)');args.push(who.uid);
+  }
+  const base='SELECT p.* FROM puzzles p'+(where.length?' WHERE '+where.join(' AND '):'');
+  const exclude=q.get('exclude');
+  // A filter with a single result remains usable on the next draw.
+  const sql=base+(exclude?' ORDER BY p.puzzle_id=?, random()':' ORDER BY random()')+' LIMIT 1';
+  if(exclude) args.push(exclude);
+  const row=await db.prepare(sql).bind(...args).first();
+  assert(row,404,'No puzzles match these filters.');
+  const tags=await results(db.prepare('SELECT t.name FROM themes t JOIN puzzle_themes pt USING(theme_id) WHERE pt.puzzle_id=? ORDER BY t.name').bind(row.puzzle_id));
+  const guest=who?.guest??crypto.randomUUID();
+  const run=await sign({kind:'run',id:row.puzzle_id,ply:0,nonce:crypto.randomUUID(),owner:who?.uid??guest},env.SIGNING_SECRET,24*3600);
+  const headers={};
+  if (!who) headers['Set-Cookie']=sessionCookie(await sign({kind:'session',guest},env.SIGNING_SECRET,week),week);
+  return output({id:row.puzzle_id,fen:row.fen,rating:row.rating,themes:tags.map(t=>t.name),game_url:row.game_url,run},200,headers);
+}
+async function move(db,env,who,input) {
+  const run=await verify(input.run,env.SIGNING_SECRET);
+  assert(run?.kind==='run' && run.owner===(who?.uid??who?.guest),409,'Start a new puzzle to continue this session.');
+  const lineRows=await results(db.prepare('SELECT p.fen,m.uci_move FROM puzzles p JOIN puzzle_moves m USING(puzzle_id) WHERE p.puzzle_id=? ORDER BY m.move_number').bind(run.id));
+  assert(lineRows.length>run.ply,409,'This puzzle is no longer available.');
+  if(who.uid){
+    const prior=await db.prepare('SELECT attempt_id FROM attempts WHERE run_id=?').bind(run.nonce).first();
+    assert(!prior,409,'This attempt has already finished.');
+  }
+  const board=new Chess(lineRows[0].fen),line=lineRows.map(r=>r.uci_move);
+  for(let i=0;i<run.ply;i++) board.move(line[i]);
+  const played=play(board,input.move);
+  assert(played,400,'That move is illegal in this position.');
+  const mate=board.isCheckmate(),correct=mate||line[run.ply]===input.move;
+  const done=!correct||mate||run.ply===line.length-1;
+  const res={fen:board.fen(),san:played.san,last_move:input.move,reply:null,reply_san:null,run:null,
+    status:done?(correct?'solved':'failed'):'continue'};
+  if(!done) {
+    const reply=board.move(line[run.ply+1]);
+    res.fen=board.fen();res.reply=reply.lan;res.last_move=reply.lan;res.reply_san=reply.san;
+    res.run=await sign({...run,ply:run.ply+2},env.SIGNING_SECRET,24*3600);
+  } else {
+    if(who.uid) {
+      const saved=await db.prepare('INSERT INTO attempts(run_id,user_id,puzzle_id,submitted_move,is_correct) VALUES(?,?,?,?,?) ON CONFLICT(run_id) DO NOTHING').bind(run.nonce,who.uid,run.id,input.move,correct?1:0).run();
+      assert(saved.meta.changes,409,'This attempt has already finished.');
+    }
+    const replay=new Chess(lineRows[0].fen);
+    const solution=mate?[...line.slice(0,run.ply),input.move]:line;
+    res.solution=solution.map(uci=>replay.move(uci).san);
+  }
+  return output(res);
+}
+async function progress(db,who) {
+  assert(who?.uid,401,'Sign in to see your progress.');
+  const queries=[
+    'SELECT count(*) AS attempts, coalesce(sum(is_correct),0) AS solved FROM attempts WHERE user_id=?',
+    'SELECT a.puzzle_id,p.rating,a.is_correct,a.submitted_move,a.attempted_at FROM attempts a JOIN puzzles p USING(puzzle_id) WHERE a.user_id=? ORDER BY a.attempt_id DESC LIMIT 100',
+    'SELECT cast(p.rating/100 AS integer)*100 AS band,count(*) AS attempts,sum(a.is_correct) AS solved FROM attempts a JOIN puzzles p USING(puzzle_id) WHERE a.user_id=? GROUP BY band ORDER BY band',
+    'SELECT t.name AS theme,count(*) AS attempts,sum(a.is_correct) AS solved FROM attempts a JOIN puzzle_themes pt USING(puzzle_id) JOIN themes t USING(theme_id) WHERE a.user_id=? GROUP BY t.name ORDER BY attempts DESC,t.name'
+  ];
+  const [summary,history,bands,themes]=await db.batch(queries.map(sql=>db.prepare(sql).bind(who.uid)));
+  return output({summary:summary.results[0],history:history.results.map(h=>({...h,is_correct:!!h.is_correct})),bands:bands.results,themes:themes.results});
+}
+async function handle(request,env) {
+  const url=new URL(request.url),path=url.pathname;
+  const admin=path==='/admin'||path.startsWith('/api/admin/');
+  if(admin && !isAdmin(request,env)) return output({error:'Administrator credentials required.'},401,{'WWW-Authenticate':'Basic realm="CAU Puzzle Administration", charset="UTF-8"'});
+  if(request.method==='GET'||request.method==='HEAD') {
+    const asset=assets[path==='/'?'/index.html':path==='/admin'?'/admin.html':path==='/admin.html'?'':path];
+    if(asset){
+      const body=asset.binary?Uint8Array.from(atob(asset.data),ch=>ch.charCodeAt(0)):asset.data;
+      return new Response(request.method==='HEAD'?null:body,{headers:{'Content-Type':asset.type,'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Cache-Control':admin?'no-store':'public, max-age=300'}});
+    }
+    if(path==='/robots.txt') return new Response('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: '+url.origin+'/sitemap.xml\n',{headers:{'Content-Type':'text/plain'}});
+    if(path==='/sitemap.xml') return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+url.origin+'/</loc></url></urlset>',{headers:{'Content-Type':'application/xml'}});
+  }
+  assert(path.startsWith('/api/'),404,'Page not found.');
+  let input={};
+  if(request.method!=='GET'){
+    const origin=request.headers.get('Origin');
+    assert(!origin||origin===url.origin,403,'Cross-origin request rejected.');
+    assert(request.headers.get('Content-Type')?.includes('application/json'),415,'Send a JSON request.');
+    const content=await request.text();
+    assert(content.length<250000,413,'Request is too large.');
+    try{input=JSON.parse(content||'{}');}catch{throw new ApiError(400,'Invalid JSON.');}
+    assert(input && typeof input==='object' && !Array.isArray(input),400,'Expected a JSON object.');
+  }
+  if(admin) return output(await manage(request,env,path,input));
+  const db=env.DB,who=await identity(request,env);
+  if(path==='/api/meta' && request.method==='GET'){
+    const [total,tags,featured]=await db.batch([db.prepare('SELECT COUNT(*) AS n FROM puzzles'),db.prepare('SELECT name FROM themes ORDER BY name'),db.prepare("SELECT puzzle_id FROM puzzles ORDER BY puzzle_id!='0Bir2',rating LIMIT 1")]);
+    return output({total:total.results[0].n,themes:tags.results.map(x=>x.name),bands,user:who?.uid?{username:who.name}:null,featured:featured.results[0]?.puzzle_id??null});
+  }
+  if(path==='/api/puzzles' && request.method==='GET') return pick(url,db,env,who);
+  if(path==='/api/progress' && request.method==='GET') return progress(db,who);
+  if(request.method==='POST') {
+    if(path==='/api/move') return move(db,env,who,input);
+    if(['/api/login','/api/register'].includes(path)) return account(path,db,env,input);
+    if(path==='/api/logout') return output({ok:true},200,{'Set-Cookie':sessionCookie('',0)});
+  }
+  throw new ApiError(404,'Unknown operation.');
+}
+export default {async fetch(request,env) {
+  try{return await handle(request,env);}catch(e){
+    if(!(e instanceof ApiError)) console.error('Request failure',e.message);
+    return output({error:e instanceof ApiError?e.message:'The server could not complete this request.'},e instanceof ApiError?e.status:500);
+  }
+}};
+

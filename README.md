@@ -1,0 +1,28 @@
+# CAU Chess Tactics Lab
+
+Open the [public training board](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/) in any modern browser. A guest can play immediately. Register a player account to save completed attempts and see accuracy by rating band and theme.
+
+## Classroom demonstration
+
+1. Sign in and open [featured puzzle 0Bir2](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/?puzzle=0Bir2).
+2. Move the white knight from **c5 to d7**. After Black replies **Ka8**, move the rook from **c1 to c8** for checkmate.
+3. Reopen the featured puzzle and try **c5 to b7**. Open **My progress** to compare the two recorded results. A new account with exactly these two attempts will show 50% accuracy.
+4. For the database demonstration, start **run-course.bat**. Follow the [course walkthrough](course/README.md) for pgAdmin, administrative CRUD, the five SQL queries, constraints and integration tests.
+
+## Implementation
+
+| Edition | Runtime and storage | Use |
+| --- | --- | --- |
+| Public website | Cloudflare Worker, chess.js, managed D1 SQL database | Browser access without running the student's computer |
+| Course installation | Flask, python-chess, PostgreSQL 16+ | Direct SQL inspection, schema and transaction demonstrations |
+
+Both editions serve the same HTML, CSS, JavaScript, board artwork and fixed Lichess sample. Each installation owns its player accounts and results. The responsive interface uses custom CSS. The [dataset notes](data/README.md) describe the 19 rating bands, sampling seed, checksums and reproduction procedure.
+
+## Hosted administration and verification
+
+The public site serves a password-protected administration page at **/admin**. The username is `admin`. The initial password is kept in `../.private/hosted-admin.txt` on the project owner's computer. It can be rotated by updating the hosted `ADMIN_PASSWORD` secret. `SIGNING_SECRET` signs sessions and puzzle runs. Keep both values out of source control.
+
+Administrators can import a Lichess CSV, look up a puzzle, edit its rating and popularity and delete a puzzle that has no attempts. The database commits each hosted import batch atomically. To resume the fixed-sample import, run `python hosted/seed.py https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site --password-file ../.private/hosted-admin.txt`.
+
+With Node.js 24, run `npm ci`, `npm run build`, then `node hosted/test.mjs` to check the hosted request handler against a disposable SQL database. The hosted schema lives in `hosted/schema.ts`. Generate schema migrations with `npm run db:generate`. The [PostgreSQL schema](course/schema.sql) and [demonstration queries](course/demo_queries.sql) can be opened directly in pgAdmin.
+

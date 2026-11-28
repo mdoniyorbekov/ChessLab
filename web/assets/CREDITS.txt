@@ -1,0 +1,9 @@
+Chess pieces by Cburnett, distributed under the Creative Commons
+Attribution-ShareAlike 3.0 license. The Wikimedia chess piece artwork is
+bundled as PNG files from the chessboard.js Wikipedia piece set.
+https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent
+https://creativecommons.org/licenses/by-sa/3.0/
+https://github.com/oakmac/chessboardjs/tree/master/website/img/chesspieces/wikipedia
+
+Instrument Serif and DM Sans are distributed under the SIL Open Font License.
+See the corresponding license files in this directory.

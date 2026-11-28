@@ -1,0 +1,32 @@
+import { sql } from 'drizzle-orm';
+import { sqliteTable, integer, text, primaryKey, index, check } from 'drizzle-orm/sqlite-core';
+
+const timestamp = () => text().notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`);
+const validMove = (c: ReturnType<typeof sql>) => sql`(${c} GLOB '[a-h][1-8][a-h][1-8]' OR ${c} GLOB '[a-h][1-8][a-h][1-8][qrbn]')`;
+export const users = sqliteTable('users', {
+  user_id: integer().primaryKey(), username: text().notNull().unique(),
+  email: text().notNull().unique(), password_hash: text().notNull(), created_at: timestamp()
+});
+export const puzzles = sqliteTable('puzzles', {
+  puzzle_id: text().primaryKey(), fen: text().notNull(), rating: integer().notNull(),
+  popularity: integer().notNull(), nb_plays: integer().notNull(), game_url: text().notNull()
+}, t => [index('puzzles_rating').on(t.rating), check('rating_range',sql`${t.rating} between 800 and 2699`),
+  check('popularity_range',sql`${t.popularity} between -100 and 100`), check('valid_plays',sql`${t.nb_plays} >= 0`)]);
+export const moves = sqliteTable('puzzle_moves', {
+  puzzle_id: text().notNull().references(()=>puzzles.puzzle_id,{onDelete:'cascade'}),
+  move_number: integer().notNull(), uci_move: text().notNull()
+}, t=>[primaryKey({columns:[t.puzzle_id,t.move_number]}),check('positive_move',sql`${t.move_number}>0`),check('valid_solution_uci',validMove(sql`${t.uci_move}`))]);
+export const themes = sqliteTable('themes',{
+  theme_id: integer().primaryKey(), name: text().notNull().unique(), description: text()
+});
+export const tags = sqliteTable('puzzle_themes',{
+  puzzle_id:text().notNull().references(()=>puzzles.puzzle_id,{onDelete:'cascade'}),
+  theme_id:integer().notNull().references(()=>themes.theme_id,{onDelete:'cascade'})
+}, t=>[primaryKey({columns:[t.puzzle_id,t.theme_id]}),index('tags_by_theme').on(t.theme_id)]);
+export const attempts = sqliteTable('attempts',{
+  attempt_id:integer().primaryKey(), run_id:text().notNull().unique(),
+  user_id:integer().notNull().references(()=>users.user_id,{onDelete:'restrict'}),
+  puzzle_id:text().notNull().references(()=>puzzles.puzzle_id,{onDelete:'restrict'}),
+  submitted_move:text().notNull(), is_correct:integer().notNull(), attempted_at:timestamp()
+}, t=>[index('recent_attempts').on(t.user_id,t.attempted_at),index('tried_puzzles').on(t.user_id,t.puzzle_id),
+  check('correct_flag',sql`${t.is_correct} in (0,1)`),check('valid_submitted_uci',validMove(sql`${t.submitted_move}`))]);

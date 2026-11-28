@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puzzle library management · CAU Chess Tactics Lab</title>
+<style>
+:root{font:16px/1.5 system-ui;color:#173c34;background:#f7f5ed}body{max-width:68rem;margin:auto;padding:2rem 5%}
+h1,h2{font-family:Georgia,serif}h1{font-size:clamp(2rem,5vw,3.5rem);margin-bottom:.5rem}
+section,details{border-top:1px solid #b4c1b4;padding:1rem 0}label{display:grid;gap:.25rem}
+input,button{font:inherit;padding:.45rem .6rem;border:1px solid #839889;border-radius:.25rem}
+button{background:#204d40;color:white;cursor:pointer}a{color:#1d5846}.fields{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem}
+.fields input[type=number]{width:8rem}summary{cursor:pointer;font-weight:650}code{overflow-wrap:anywhere}
+.notice{background:#e2ebda;padding:.7rem}.danger{background:#71382d}fieldset{border:0;padding:.5rem 0}
+</style></head><body>
+<a href="/">← Training board</a><h1>Puzzle library</h1><p>{{ "{:,}".format(total) }} puzzles in PostgreSQL.</p>
+{% if request.args.get('notice') %}<p class="notice">{{ request.args.get('notice') }}</p>{% endif %}
+<section><h2>Import puzzles</h2><form method="post" enctype="multipart/form-data" class="fields">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="import">
+<label>Lichess CSV<input type="file" name="csv_file" accept=".csv,text/csv" required></label><button>Import CSV</button></form>
+<p>Existing IDs are skipped. A validation error rolls back the entire file.</p></section>
+<details><summary>Create a puzzle</summary><p>Enter the original FEN and the UCI line starting with the opponent’s setup move.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="create">
+{% for key, label in [('PuzzleId','Puzzle ID'),('FEN','Original FEN'),('Moves','Space-separated UCI moves'),('Rating','Rating (800–2699)'),('Popularity','Popularity (−100 to 100)'),('NbPlays','Source play count'),('Themes','Space-separated theme tags'),('GameUrl','Original Lichess game URL')] %}
+<label>{{ label }}<input name="{{ key }}" {% if key!='Themes' %}required{% endif %}></label>
+{% endfor %}<p><button>Create puzzle</button></p></form></details>
+<section><h2>Find and edit</h2><form class="fields"><label>Puzzle ID<input name="id" value="{{ search }}"></label><button>Find puzzle</button><a href="/admin">Browse first 15</a></form></section>
+{% for row in rows %}<details><summary>{{ row.puzzle_id }} · Rating {{ row.rating }}</summary>
+<p><code>{{ row.fen }}</code></p><p><a href="{{ row.game_url }}" rel="noreferrer">Original game</a></p>
+<form class="fields" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="update">
+<input type="hidden" name="puzzle_id" value="{{ row.puzzle_id }}">
+<label>Rating<input type="number" name="rating" min="800" max="2699" required value="{{ row.rating }}"></label>
+<label>Popularity<input type="number" name="popularity" min="-100" max="100" required value="{{ row.popularity }}"></label>
+<label>Source plays<input type="number" name="nb_plays" min="0" required value="{{ row.nb_plays }}"></label><button>Save metadata</button></form>
+<details><summary>Delete this puzzle</summary><p>Deleting a puzzle removes its moves and tags. Recorded attempts protect a puzzle from deletion.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete">
+<input type="hidden" name="puzzle_id" value="{{ row.puzzle_id }}"><button class="danger">Delete {{ row.puzzle_id }}</button></form></details></details>
+{% else %}<p>No matching puzzles.</p>{% endfor %}
+</body></html>

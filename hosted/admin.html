@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Puzzle administration · CAU Chess Tactics Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1e8;color:#182e26;font:16px/1.5 system-ui}main{max-width:780px;margin:auto;padding:36px 20px 80px}a{color:#235944}h1,h2{font-family:Georgia,serif}h1{font-size:clamp(34px,7vw,54px);font-weight:normal;margin:20px 0}section{background:#fffef8;border:1px solid #d3d5c9;padding:24px;margin:18px 0;border-radius:10px}h2{margin:0 0 12px}label{display:block;margin:8px 0}input,button{font:inherit;border:1px solid #a5aea4;border-radius:5px;padding:7px 12px}button{background:#254f3f;color:white;cursor:pointer;margin:4px 0}pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 monospace}#status{position:sticky;bottom:10px;background:#e3eadc;padding:10px 14px;border-radius:4px}#status:empty{display:none}input[type=file]{max-width:100%}
+</style></head><body><main><a href="/">← Training board</a><h1>Puzzle administration</h1><section><h2>Import puzzles</h2><p>Choose a Lichess puzzle CSV. Each batch is checked for legal moves before it is written. Existing IDs are skipped when resuming an import.</p><form id="import"><label>CSV file <input type="file" accept=".csv,text/csv" required></label><button>Import file</button></form></section>
+<section><h2>Manage a puzzle</h2><form id="lookup"><label>Puzzle ID <input name="id" required maxlength="10" pattern="[A-Za-z0-9]+"></label><button>Find puzzle</button></form><div id="details" hidden><pre id="meta"></pre><form id="edit"><label>Rating <input type="number" name="rating" min="800" max="2699" required></label><label>Popularity <input type="number" name="popularity" min="-100" max="100" required></label><button>Save changes</button> <button type="button" id="remove">Delete puzzle</button></form></div></section><p role="status" id="status"></p></main>
+<script type="module">
+const el=id=>document.getElementById(id),status=el('status');
+let active;
+async function api(url,method='GET',data){
+  const options=method==='GET'?{}:{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data??{})};
+  const response=await fetch(url,options),json=await response.json();
+  if(!response.ok)throw new Error(json.error||'Request failed');
+  return json;
+}
+async function action(fn){try{await fn();}catch(err){status.textContent=err.message;}}
+function csv(text){
+  const rows=[];let row=[],cell='',quoted=false;
+  text=text.replace(/^\uFEFF/,'');
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(c==='"'){if(quoted && text[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}
+    else if(!quoted && c===','){row.push(cell);cell='';}
+    else if(!quoted && (c==='\n'||c==='\r')){if(c==='\r' && text[i+1]==='\n')i++;row.push(cell);if(row.length>1)rows.push(row);row=[];cell='';}
+    else cell+=c;
+  }
+  if(quoted)throw new Error('Unclosed quoted CSV field.');
+  if(row.length||cell){row.push(cell);rows.push(row);}
+  const header=rows.shift();if(!header?.includes('PuzzleId'))throw new Error('Missing PuzzleId header.');
+  return rows.map((r,i)=>{if(r.length!==header.length)throw new Error('Unexpected column count at row '+(i+2));return Object.fromEntries(header.map((h,j)=>[h,r[j]]));});
+}
+el('import').onsubmit=e=>{e.preventDefault();action(async()=>{
+ const form=e.target,rows=csv(await form.querySelector('input').files[0].text());let imported=0,skipped=0;
+ form.querySelector('button').disabled=true;
+ try{for(let i=0;i<rows.length;i+=25){const r=await api('/api/admin/import','POST',{rows:rows.slice(i,i+25),skipExisting:true});imported+=r.imported;skipped+=r.skipped;status.textContent=imported+' imported, '+skipped+' existing.';}}finally{form.querySelector('button').disabled=false;}
+});};
+el('lookup').onsubmit=e=>{e.preventDefault();action(async()=>{el('details').hidden=true;const id=e.target.elements.id.value.trim(),r=await api('/api/admin/puzzles/'+encodeURIComponent(id));active=id;el('details').hidden=false;el('meta').textContent=r.puzzle_id+' · '+r.fen+'\n'+r.game_url;el('edit').elements.rating.value=r.rating;el('edit').elements.popularity.value=r.popularity;status.textContent='Puzzle loaded.';});};
+el('edit').onsubmit=e=>{e.preventDefault();action(async()=>{await api('/api/admin/puzzles/'+active,'PUT',Object.fromEntries(new FormData(e.target)));status.textContent='Changes saved.';});};
+el('remove').onclick=()=>{if(confirm('Delete puzzle '+active+' and its solution?'))action(async()=>{await api('/api/admin/puzzles/'+active,'DELETE');el('details').hidden=true;status.textContent='Puzzle deleted.';});};
+</script></body></html>

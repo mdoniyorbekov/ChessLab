@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183e31">
+  <meta name="description" content="Practice real chess puzzles and track your accuracy by rating and theme with CAU Chess Tactics Lab, a Central Asian University database systems project.">
+  <title>CAU Chess Tactics Lab | Chess Puzzle Training and Progress Tracking</title>
+  <link rel="canonical" href="https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/">
+  <link rel="icon" href="/assets/bN.png">
+  <link rel="preload" href="/assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-content">
+      <a class="brand" href="#practice" aria-label="CAU Chess Tactics Lab home">
+        <span class="brand-icon" aria-hidden="true"><img src="/assets/wN.png" alt=""></span>
+        <span>CAU <strong>Chess Lab</strong></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-item active" data-nav="practice" href="#practice"><i data-icon="board"></i>Practice</a>
+        <a class="nav-item" data-nav="progress" href="#progress"><i data-icon="chart"></i>My progress</a>
+      </nav>
+      <button type="button" id="account-button" class="account-button"><i data-icon="user"></i><span>Sign in</span></button>
+    </div>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">
+    <section id="practice-view" aria-labelledby="practice-title">
+      <div class="page-intro">
+        <div>
+          <p class="overline"><span class="accent-dash"></span>Chess puzzle training</p>
+          <h1 id="practice-title">The tactics <em>studio.</em></h1>
+          <p class="intro-copy">Study the position. Find the best continuation.</p>
+        </div>
+        <div class="library-stats" aria-label="Training collection">
+          <div><strong id="total-count">–</strong><span>Puzzles</span></div>
+          <div><strong id="band-count">–</strong><span>Rating bands</span></div>
+        </div>
+      </div>
+      <div class="training-layout">
+        <section class="board-section" aria-label="Interactive chessboard">
+          <div class="board-frame">
+            <div class="board-head"><span class="board-head-label"><i data-icon="board"></i><span class="desktop-board-label">Training board</span><span id="mobile-board-label">Training board</span></span><span class="board-head-id" id="board-id">Loading position…</span></div>
+            <div class="board-surface">
+              <div id="ranks" class="rank-axis" aria-hidden="true"></div>
+              <div id="board" class="board" role="group" aria-label="Chessboard"></div>
+              <div id="files" class="file-axis" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="board-tools"><span class="board-instruction"><i data-icon="pointer"></i>Select a piece, then a square.</span><button type="button" id="flip-board" class="text-button"><i data-icon="flip"></i>Flip board</button></div>
+        </section>
+        <aside class="practice-side" aria-label="Puzzle information and settings">
+          <section class="brief panel" aria-labelledby="puzzle-title">
+            <div class="card-header"><span class="section-mark"><i data-icon="flag"></i></span><span class="overline">Puzzle brief</span></div>
+            <div class="turn-title"><span class="turn-stone" id="turn-stone" aria-hidden="true"></span><h2 id="puzzle-title">Loading puzzle</h2></div>
+            <p id="status" class="status-text" aria-live="polite">Opening the training board…</p>
+            <div class="puzzle-facts">
+              <div><span class="field-label">Rating</span><strong id="puzzle-rating">–</strong></div>
+              <div><span class="field-label">Themes</span><div id="theme-list" class="theme-list">–</div></div>
+            </div>
+            <div id="move-section" class="move-section" hidden><span class="field-label">Your line</span><div id="moves" class="move-line"></div></div>
+            <div id="solution-section" class="move-section" hidden><span class="field-label">Solution</span><div id="solution" class="move-line"></div></div>
+            <button id="next-puzzle" class="primary full" type="button">Next puzzle<i data-icon="arrow"></i></button>
+            <a id="game-link" class="source-link" target="_blank" rel="noopener noreferrer" hidden>View source game<i data-icon="external"></i></a>
+          </section>
+          <details class="filter-panel panel" open>
+            <summary><span><i data-icon="sliders"></i>Practice filters</span><i data-icon="chevron"></i></summary>
+            <form id="filter-form">
+              <div class="filter-controls">
+                <label>Rating band<select id="band-filter"><option value="">All ratings</option></select></label>
+                <label>Theme<select id="theme-filter"><option value="">All themes</option></select></label>
+              </div>
+              <label class="check-label" id="untried-label" hidden><input id="untried-filter" type="checkbox">Untried puzzles only</label>
+              <button type="submit" class="secondary full" id="apply-filters">Apply filters</button>
+              <p class="form-message" id="filter-message" role="status" hidden></p>
+            </form>
+          </details>
+        </aside>
+      </div>
+    </section>
+    <section id="progress-view" aria-labelledby="progress-title" hidden>
+      <div class="page-intro"><div><p class="overline"><span class="accent-dash"></span>Training record</p><h1 id="progress-title">My <em>progress.</em></h1><p class="intro-copy">Review your attempts and see which tactics need practice.</p></div></div>
+      <div id="progress-content" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer class="site-footer wrap"><span>CAU Chess Tactics Lab <b aria-hidden="true">/</b> Database Systems</span><a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener noreferrer">Puzzles from Lichess<i data-icon="external"></i></a></footer>
+  <dialog id="account-dialog" aria-labelledby="account-title">
+    <div class="dialog-head"><span class="brand-icon small" aria-hidden="true"><img src="/assets/wN.png" alt=""></span><button type="button" class="icon-button" data-close="account-dialog" aria-label="Close account dialog"><i data-icon="close"></i></button></div>
+    <h2 id="account-title">Sign in</h2><p id="account-intro">Save your attempts and follow your accuracy over time.</p>
+    <form id="account-form">
+      <label>Username<input id="username" name="username" autocomplete="username" maxlength="50" required></label>
+      <label id="email-field" hidden>Email<input id="email" name="email" type="email" autocomplete="email" maxlength="255"></label>
+      <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+      <p id="account-error" class="form-error" role="alert" hidden></p><button type="submit" id="account-submit" class="primary full">Sign in</button>
+      <button type="button" id="auth-switch" class="switch-link">Create an account</button>
+    </form>
+    <div id="signed-in-actions" hidden><button class="secondary full" id="sign-out" type="button">Sign out</button><p class="form-error" id="logout-error" role="alert" hidden></p></div>
+  </dialog>
+  <dialog id="promotion-dialog" aria-labelledby="promotion-title"><div class="dialog-head"><h2 id="promotion-title">Promote pawn</h2><button type="button" class="icon-button" data-close="promotion-dialog" aria-label="Cancel promotion"><i data-icon="close"></i></button></div><div id="promotion-options"></div></dialog>
+  <noscript><p class="wrap">Enable JavaScript to play on the interactive board.</p></noscript>
+</body>
+</html>

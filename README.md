@@ -2,6 +2,8 @@
 
 Open the [public training board](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/) in any modern browser. A guest can play immediately. Register a player account to save completed attempts and see accuracy by rating band and theme.
 
+Open **Settings** beneath the board to choose a theme and piece set or adjust training feedback. A live board preview shows appearance changes, and the browser saves your preferences. After a missed puzzle, use **Retry** for a new attempt or **Show solution** to review the line.
+
 ## Classroom demonstration
 
 1. Sign in and open [featured puzzle 0Bir2](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/?puzzle=0Bir2).

@@ -5,6 +5,9 @@ const files = 'abcdefgh';
 const names = {p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king'};
 const drawing = {
   board:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/><path d="M4 4h7v7H4zm9 9h7v7h-7z" fill="currentColor" stroke="none"/>',
+  puzzle:'<path d="M9 3H5a2 2 0 0 0-2 2v4a3 3 0 0 1 0 6v4a2 2 0 0 0 2 2h4a3 3 0 0 1 6 0h4a2 2 0 0 0 2-2v-4a3 3 0 0 1 0-6V5a2 2 0 0 0-2-2h-4a3 3 0 0 1-6 0Z"/>',
+  gear:'<path d="m9 3-.7 2.7-2 .9-2.5-.8-1.6 2.8 2 1.9v2.9l-2 1.8 1.6 2.8 2.5-.8 2 .9.7 2.9h4l.7-2.9 2-.9 2.5.8 1.6-2.8-2-1.8v-2.9l2-1.9-1.6-2.8-2.5.8-2-.9L13 3z"/><circle cx="11" cy="12" r="3"/>',
+  retry:'<path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/>',
   chart:'<path d="M4 4v16h17M8 16v-4m5 4V7m5 9v-6"/>',
   user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
   flag:'<path d="M5 21V4c4-3 9 3 14 0v9c-5 3-10-3-14 0"/>',
@@ -21,9 +24,106 @@ for (const node of document.querySelectorAll('[data-icon]')) {
 }
 const state = {
   meta:null, user:null, puzzle:null, position:null, orientation:'w', selected:null, focusSquare:null,
-  lastSquares:[], moves:[], status:'loading', run:null, busy:false,
+  lastSquares:[], moves:[], solution:[], status:'loading', run:null, busy:false,
   filters:{band:'',theme:'',untried:false}, registration:false, progressRequest:0
 };
+const defaults = {boardTheme:'grove', pieceStyle:'classic', coordinates:true, legalMoves:true,
+  lastMove:true, autoSolution:false, sound:false};
+const settingsDialog = $('settings-dialog');
+const controls = [...settingsDialog.querySelectorAll('[name]')];
+let settings = {...defaults};
+let audio;
+try {
+  const stored = JSON.parse(localStorage.getItem('cau-chess-settings')) || {};
+  for (const control of controls) {
+    const value = stored[control.name];
+    if (control.type === 'checkbox' ? typeof value === 'boolean' : [...control.options].some(option => option.value === value)) {
+      settings[control.name] = value;
+    }
+  }
+} catch { /* Use defaults when storage is unavailable. */ }
+
+// An original geometric piece set. Every piece shares the same base and scale.
+const studioPieces = {
+  p:'<circle cx="24" cy="15" r="6"/><path d="M21 21h6l4 14H17Z"/>',
+  n:'<path d="m15 34 3-10-5 2-4-5L22 9l2-4 7 5 6 9-2 15Z"/><circle class="piece-detail" cx="23" cy="15" r="1.5"/>',
+  b:'<path d="M24 6c7 7 11 11 11 17 0 5-5 7-8 8l3 4H18l3-4c-3-1-8-3-8-8 0-6 4-10 11-17Z"/><path class="piece-detail" d="m28 12-7 10"/>',
+  r:'<path d="M12 10h6v6h3v-6h6v6h3v-6h6v12l-5 4 1 9H16l1-9-5-4Z"/>',
+  q:'<path d="m10 16 8 6 6-10 6 10 8-6-6 19H16Z"/><circle cx="9" cy="13" r="3"/><circle cx="24" cy="8" r="3"/><circle cx="39" cy="13" r="3"/>',
+  k:'<path class="piece-detail" d="M24 5v14m-6-9h12"/><path d="M24 22c2-8 14-7 14 1 0 4-5 7-7 12H17c-2-5-7-8-7-12 0-8 12-9 14-1Z"/>'
+};
+function pieceGraphic(color, type) {
+  if (settings.pieceStyle === 'studio') {
+    const node = element('span',undefined,'studio-piece ' + (color === 'w' ? 'white-piece' : 'black-piece'));
+    node.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + studioPieces[type] +
+      '<path d="M15 34h18l4 7H11Z"/></svg>';
+    return node;
+  }
+  const image = element('img');
+  image.src = '/assets/' + color + type.toUpperCase() + '.png';
+  image.alt = '';
+  image.draggable = false;
+  return image;
+}
+function refreshSettings() {
+  document.body.dataset.boardTheme = settings.boardTheme;
+  document.body.classList.toggle('no-coordinates',!settings.coordinates);
+  for (const control of controls) {
+    if (control.type === 'checkbox') control.checked = settings[control.name];
+    else control.value = settings[control.name];
+  }
+  const preview = ['br','bn','bk','bq','bp','bp','bp','bp','','','','','wr','wn','wk','wq'];
+  $('settings-preview').replaceChildren(...preview.map((piece,index) => {
+    const dark = (index + Math.floor(index / 4)) % 2;
+    const cell = element('div',undefined,'square ' + (dark ? 'dark' : 'light'));
+    if (piece) cell.append(pieceGraphic(...piece));
+    return cell;
+  }));
+  drawBoard();
+}
+function saveSettings() {
+  try { localStorage.setItem('cau-chess-settings',JSON.stringify(settings)); }
+  catch { /* Settings still apply until the page is closed. */ }
+  refreshSettings();
+}
+function prepareAudio() {
+  if (!settings.sound || !window.AudioContext) return;
+  try {
+    audio ??= new AudioContext();
+    void audio.resume().catch(() => {});
+  } catch { /* Audio is optional. */ }
+}
+function playMoveSound(status) {
+  if (!settings.sound || audio?.state !== 'running') return;
+  const start = audio.currentTime;
+  const tone = audio.createOscillator();
+  const volume = audio.createGain();
+  tone.frequency.value = status === 'failed' ? 180 : status === 'solved' ? 620 : 380;
+  volume.gain.setValueAtTime(.08,start);
+  volume.gain.exponentialRampToValueAtTime(.001,start + .17);
+  tone.connect(volume).connect(audio.destination);
+  tone.start(start);
+  tone.stop(start + .17);
+}
+for (const button of document.querySelectorAll('[data-settings]')) {
+  button.addEventListener('click',() => settingsDialog.showModal());
+}
+for (const button of document.querySelectorAll('[data-settings-panel]')) {
+  button.addEventListener('click',() => {
+    for (const tab of document.querySelectorAll('[data-settings-panel]')) {
+      tab.setAttribute('aria-pressed',String(tab === button));
+      $(tab.dataset.settingsPanel).hidden = tab !== button;
+    }
+  });
+}
+for (const control of controls) {
+  control.addEventListener('change',() => {
+    settings[control.name] = control.type === 'checkbox' ? control.checked : control.value;
+    if (control.name === 'sound') prepareAudio();
+    saveSettings();
+  });
+}
+$('reset-settings').addEventListener('click',() => { settings = {...defaults}; saveSettings(); });
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -60,6 +160,7 @@ function setBusy(value) {
   state.busy = value;
   $('board').setAttribute('aria-busy',String(value));
   $('next-puzzle').disabled = value;
+  $('retry-puzzle').disabled = value;
   $('apply-filters').disabled = value;
 }
 function showUser(user) {
@@ -82,7 +183,7 @@ function drawBoard() {
   const {across,down} = coordinates();
   $('files').replaceChildren(...across.map(f => element('span',f)));
   $('ranks').replaceChildren(...down.map(r => element('span',r)));
-  const legal = state.selected && state.position ? state.position.moves({square:state.selected,verbose:true}) : [];
+  const legal = settings.legalMoves && state.selected && state.position ? state.position.moves({square:state.selected,verbose:true}) : [];
   const targets = new Set(legal.map(m => m.to));
   const squares = [];
   const defaultSquare = state.focusSquare || (state.orientation === 'w' ? 'e2' : 'e7');
@@ -94,18 +195,14 @@ function drawBoard() {
     button.dataset.square = square;
     button.tabIndex = square === defaultSquare ? 0 : -1;
     button.className = 'square ' + ((files.indexOf(file) + rank) % 2 ? 'dark' : 'light');
-    button.classList.toggle('last-move',state.lastSquares.includes(square));
+    button.classList.toggle('last-move',settings.lastMove && state.lastSquares.includes(square));
     button.classList.toggle('selected',state.selected === square);
     button.classList.toggle('target',targets.has(square));
     button.classList.toggle('occupied',Boolean(piece));
     button.setAttribute('aria-pressed',String(state.selected === square));
     let label = square;
     if (piece) {
-      const image = element('img');
-      image.src = '/assets/' + piece.color + piece.type.toUpperCase() + '.png';
-      image.alt = '';
-      image.draggable = false;
-      button.append(image);
+      button.append(pieceGraphic(piece.color,piece.type));
       label += ', ' + (piece.color === 'w' ? 'white ' : 'black ') + names[piece.type];
       button.draggable = piece.color === state.position.turn() && state.status === 'playing';
     } else label += ', empty';
@@ -152,6 +249,11 @@ function presentPuzzle(puzzle) {
   state.selected = null;
   state.lastSquares = [];
   state.moves = [];
+  state.solution = [];
+  $('practice-view').dataset.result = 'playing';
+  $('retry-puzzle').hidden = true;
+  $('reveal-solution').hidden = true;
+  $('next-puzzle').querySelector('span').textContent = 'Skip puzzle';
   $('board-id').textContent = 'Puzzle #' + puzzle.id;
   $('puzzle-rating').textContent = Number(puzzle.rating).toLocaleString();
   themeChips(puzzle.themes || []);
@@ -213,6 +315,7 @@ function solutionNotation(line) {
 }
 async function submitMove(move) {
   if (state.busy || state.status !== 'playing') return;
+  prepareAudio();
   setBusy(true);
   const uci = move.from + move.to + (move.promotion || '');
   try {
@@ -221,6 +324,8 @@ async function submitMove(move) {
     state.selected = null;
     state.run = response.run || state.run;
     state.status = response.status === 'continue' ? 'playing' : response.status;
+    $('practice-view').dataset.result = state.status;
+    playMoveSound(response.status);
     state.moves.push(response.san || move.san);
     if (response.reply) state.moves.push(response.reply_san || response.reply);
     const latest = response.reply || response.last_move || uci;
@@ -233,6 +338,8 @@ async function submitMove(move) {
     }
     else {
       const solved = response.status === 'solved';
+      $('retry-puzzle').hidden = solved;
+      $('next-puzzle').querySelector('span').textContent = 'Next puzzle';
       $('puzzle-title').textContent = solved ? 'Puzzle solved' : 'Puzzle missed';
       $('mobile-board-label').textContent = $('puzzle-title').textContent;
       $('turn-stone').className = 'turn-stone ' + (solved ? 'solved' : 'failed');
@@ -245,8 +352,11 @@ async function submitMove(move) {
         signIn.addEventListener('click',openAccount);
         $('status').append(signIn);
       }
-      const line = solutionNotation(response.solution);
-      if (!solved && line.length) { drawLine('solution',line); $('solution-section').hidden = false; }
+      state.solution = solutionNotation(response.solution);
+      if (!solved && state.solution.length) {
+        if (settings.autoSolution) showSolution();
+        else $('reveal-solution').hidden = false;
+      }
     }
     drawBoard();
     if (document.activeElement === document.body && state.focusSquare) focusBoardSquare(state.focusSquare);
@@ -258,10 +368,7 @@ function chooseMove(choices) {
   const options = choices.map(move => {
     const button = element('button');
     button.type = 'button';
-    const img = element('img');
-    img.src = '/assets/' + state.position.turn() + move.promotion.toUpperCase() + '.png';
-    img.alt = '';
-    button.append(img,element('span',formatTheme(names[move.promotion])));
+    button.append(pieceGraphic(state.position.turn(),move.promotion),element('span',formatTheme(names[move.promotion])));
     button.addEventListener('click',() => { $('promotion-dialog').close(); void submitMove(move); });
     return button;
   });
@@ -277,7 +384,7 @@ function activateSquare(square) {
   if (!state.selected) return;
   const choices = state.position.moves({square:state.selected,verbose:true}).filter(move => move.to === square);
   if (choices.length) chooseMove(choices);
-  else { $('status').textContent = 'Choose a highlighted square for this piece.'; }
+  else { $('status').textContent = 'That piece cannot move to ' + square + '.'; }
 }
 $('board').addEventListener('click',event => {
   const square = event.target.closest('[data-square]')?.dataset.square;
@@ -315,6 +422,13 @@ $('board').addEventListener('drop',event => {
 });
 $('flip-board').addEventListener('click',() => { state.orientation = state.orientation === 'w' ? 'b' : 'w'; drawBoard(); });
 $('next-puzzle').addEventListener('click',() => { if (state.meta) void loadPuzzle(); else void start(); });
+$('retry-puzzle').addEventListener('click',() => { if (state.puzzle) void loadPuzzle({id:state.puzzle.id}); });
+function showSolution() {
+  drawLine('solution',state.solution);
+  $('solution-section').hidden = false;
+  $('reveal-solution').hidden = true;
+}
+$('reveal-solution').addEventListener('click',showSolution);
 $('filter-form').addEventListener('submit',event => {
   event.preventDefault();
   const filters = {band:$('band-filter').value,theme:$('theme-filter').value,untried:$('untried-filter').checked};
@@ -491,6 +605,6 @@ async function start() {
   const requested = new URLSearchParams(location.search).get('puzzle');
   await loadPuzzle({id:requested && /^[A-Za-z0-9]{1,10}$/.test(requested) ? requested : state.meta.featured || undefined});
 }
-drawBoard();
+refreshSettings();
 route();
 void start();

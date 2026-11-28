@@ -7,3 +7,6 @@ https://github.com/oakmac/chessboardjs/tree/master/website/img/chesspieces/wikip
 
 Instrument Serif and DM Sans are distributed under the SIL Open Font License.
 See the corresponding license files in this directory.
+
+Studio pieces and the new interface icons were drawn for CAU Chess Tactics Lab.
+The walnut board texture was generated for this project with OpenAI ImageGen.

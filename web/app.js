@@ -8,6 +8,9 @@ const drawing = {
   puzzle:'<path d="M9 3H5a2 2 0 0 0-2 2v4a3 3 0 0 1 0 6v4a2 2 0 0 0 2 2h4a3 3 0 0 1 6 0h4a2 2 0 0 0 2-2v-4a3 3 0 0 1 0-6V5a2 2 0 0 0-2-2h-4a3 3 0 0 1-6 0Z"/>',
   gear:'<path d="m9 3-.7 2.7-2 .9-2.5-.8-1.6 2.8 2 1.9v2.9l-2 1.8 1.6 2.8 2.5-.8 2 .9.7 2.9h4l.7-2.9 2-.9 2.5.8 1.6-2.8-2-1.8v-2.9l2-1.9-1.6-2.8-2.5.8-2-.9L13 3z"/><circle cx="11" cy="12" r="3"/>',
   retry:'<path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/>',
+  clock:'<circle cx="12" cy="13" r="8"/><path d="M9 2h6m-3 7v4l3 2"/>',
+  expand:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+  bulb:'<path d="M9 18h6m-5 3h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7Z"/>',
   chart:'<path d="M4 4v16h17M8 16v-4m5 4V7m5 9v-6"/>',
   user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
   flag:'<path d="M5 21V4c4-3 9 3 14 0v9c-5 3-10-3-14 0"/>',
@@ -25,8 +28,41 @@ for (const node of document.querySelectorAll('[data-icon]')) {
 const state = {
   meta:null, user:null, puzzle:null, position:null, orientation:'w', selected:null, focusSquare:null,
   lastSquares:[], moves:[], solution:[], status:'loading', run:null, busy:false,
-  filters:{band:'',theme:'',untried:false}, registration:false, progressRequest:0
+  filters:{band:'',theme:'',untried:false}, mode:'rated', hintSquare:null, usedHint:false,
+  started:0, elapsed:0, player:null, registration:false, progressRequest:0
 };
+function duration(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
+}
+function updateTimer() {
+  if (state.started && state.status === 'playing') state.elapsed = Math.floor((performance.now()-state.started)/1000);
+  const clock = $('puzzle-timer');
+  const text = duration(state.elapsed);
+  if (clock.textContent !== text) clock.textContent = text;
+}
+window.setInterval(updateTimer,250);
+function showPlayer(player) {
+  state.player = player;
+  $('player-card').hidden = !player;
+  $('guest-rating').hidden = !!state.user;
+  if (!player) return;
+  $('player-rating').textContent = player.rating.toLocaleString();
+  $('player-level').textContent = player.level;
+  $('player-points').textContent = player.points.toLocaleString() + ' XP';
+  $('level-progress').value = player.level_points;
+  $('level-progress').max = player.next_level;
+  $('level-caption').textContent = 'Level ' + player.level + ' · ' + player.level_points + '/' + player.next_level + ' XP';
+}
+async function loadPlayer() {
+  const user = state.user;
+  if (!user) { showPlayer(null); return; }
+  try {
+    const player = await api('player');
+    if (state.user === user) showPlayer(player);
+  } catch {
+    if (state.user === user) showPlayer(null);
+  }
+}
 const defaults = {boardTheme:'grove', pieceStyle:'classic', coordinates:true, legalMoves:true,
   lastMove:true, autoSolution:false, sound:false};
 const settingsDialog = $('settings-dialog');
@@ -161,10 +197,13 @@ function setBusy(value) {
   $('board').setAttribute('aria-busy',String(value));
   $('next-puzzle').disabled = value;
   $('retry-puzzle').disabled = value;
+  $('hint-button').disabled = value || state.status !== 'playing' || !!state.hintSquare;
+  $('rated-mode').disabled = value;
   $('apply-filters').disabled = value;
 }
 function showUser(user) {
   state.user = user;
+  showPlayer(null);
   $('account-button').querySelector('span').textContent = user?.username || 'Sign in';
   $('account-button').setAttribute('aria-label',user ? 'Account for ' + user.username : 'Sign in');
   $('untried-label').hidden = !user;
@@ -197,6 +236,7 @@ function drawBoard() {
     button.className = 'square ' + ((files.indexOf(file) + rank) % 2 ? 'dark' : 'light');
     button.classList.toggle('last-move',settings.lastMove && state.lastSquares.includes(square));
     button.classList.toggle('selected',state.selected === square);
+    button.classList.toggle('hint-square',state.hintSquare === square);
     button.classList.toggle('target',targets.has(square));
     button.classList.toggle('occupied',Boolean(piece));
     button.setAttribute('aria-pressed',String(state.selected === square));
@@ -207,6 +247,7 @@ function drawBoard() {
       button.draggable = piece.color === state.position.turn() && state.status === 'playing';
     } else label += ', empty';
     if (targets.has(square)) label += ', possible move';
+    if (state.hintSquare === square) label += ', hinted piece';
     button.setAttribute('aria-label',label);
     squares.push(button);
   }
@@ -250,6 +291,13 @@ function presentPuzzle(puzzle) {
   state.lastSquares = [];
   state.moves = [];
   state.solution = [];
+  state.hintSquare = null;
+  state.usedHint = puzzle.hinted;
+  state.started = performance.now();
+  state.elapsed = 0;
+  updateTimer();
+  $('hint-button').hidden = false;
+  $('puzzle-facts').hidden = true;
   $('practice-view').dataset.result = 'playing';
   $('retry-puzzle').hidden = true;
   $('reveal-solution').hidden = true;
@@ -261,6 +309,8 @@ function presentPuzzle(puzzle) {
   $('mobile-board-label').textContent = $('puzzle-title').textContent;
   $('turn-stone').className = 'turn-stone' + (state.orientation === 'b' ? ' black' : '');
   $('status').textContent = 'Play the strongest move for ' + (state.orientation === 'w' ? 'White.' : 'Black.');
+  if (state.user && !puzzle.rated) $('status').append(' Unrated practice.');
+  else if (puzzle.rated && puzzle.hinted) $('status').append(' A hint was used for this puzzle.');
   $('move-section').hidden = true;
   $('solution-section').hidden = true;
   const source = $('game-link');
@@ -276,12 +326,13 @@ function presentPuzzle(puzzle) {
   }
   drawBoard();
 }
-async function loadPuzzle({id,filters=state.filters,exclude=true,fromFilter=false} = {}) {
+async function loadPuzzle({id,filters=state.filters,mode=state.mode,exclude=true,fromFilter=false} = {}) {
   if (state.busy) return;
   setBusy(true);
   showText('filter-message','');
   try {
     const params = new URLSearchParams();
+    params.set('mode',mode);
     if (id) params.set('id',id);
     else {
       if (filters.band) params.set('band',filters.band);
@@ -292,9 +343,13 @@ async function loadPuzzle({id,filters=state.filters,exclude=true,fromFilter=fals
     const puzzle = await api('puzzles?' + params);
     presentPuzzle(puzzle);
     state.filters = filters;
-    if (fromFilter) showText('filter-message','Filters applied.');
+    state.mode = mode;
+    $('rated-mode').setAttribute('aria-pressed',String(mode === 'rated'));
+    $('custom-mode').setAttribute('aria-pressed',String(mode === 'practice'));
+    if (fromFilter) $('filter-dialog').close();
   } catch (error) {
-    if (state.puzzle || fromFilter) showText('filter-message',error.message);
+    if (fromFilter) showText('filter-message',error.message);
+    else if (state.puzzle) $('status').textContent = error.message;
     else {
       state.status = 'error';
       $('board-id').textContent = 'Position unavailable';
@@ -322,6 +377,7 @@ async function submitMove(move) {
     const response = await api('move',{run:state.run,move:uci});
     state.position = new Chess(response.fen);
     state.selected = null;
+    state.hintSquare = null;
     state.run = response.run || state.run;
     state.status = response.status === 'continue' ? 'playing' : response.status;
     $('practice-view').dataset.result = state.status;
@@ -338,13 +394,27 @@ async function submitMove(move) {
     }
     else {
       const solved = response.status === 'solved';
+      state.started = 0;
+      state.elapsed = response.score?.seconds ?? state.elapsed;
+      updateTimer();
+      $('hint-button').hidden = true;
+      $('puzzle-facts').hidden = false;
       $('retry-puzzle').hidden = solved;
       $('next-puzzle').querySelector('span').textContent = 'Next puzzle';
       $('puzzle-title').textContent = solved ? 'Puzzle solved' : 'Puzzle missed';
       $('mobile-board-label').textContent = $('puzzle-title').textContent;
       $('turn-stone').className = 'turn-stone ' + (solved ? 'solved' : 'failed');
       $('status').textContent = solved ? 'You found the full continuation.' : 'That move ends the attempt.';
-      if (state.user) $('status').append(' Your result is saved.');
+      if (response.score) {
+        const {delta, earned, rated, hinted, player} = response.score;
+        const leveledUp = state.player && player.level > state.player.level;
+        showPlayer(player);
+        const change = delta > 0 ? '+' + delta : String(delta);
+        $('status').textContent = rated
+          ? change + ' rating · +' + earned + ' XP' + (hinted ? ' · Hint used' : '')
+          : 'Practice result saved';
+        if (leveledUp) $('status').append(' · Level ' + player.level + ' reached!');
+      }
       else {
         $('status').append(' ');
         const signIn = element('button','Sign in to track future attempts.','inline-link');
@@ -429,10 +499,60 @@ function showSolution() {
   $('reveal-solution').hidden = true;
 }
 $('reveal-solution').addEventListener('click',showSolution);
+$('rated-mode').addEventListener('click',() => {
+  if (state.mode !== 'rated') void loadPuzzle({mode:'rated',filters:{band:'',theme:'',untried:false}});
+});
+$('custom-mode').addEventListener('click',() => {
+  showText('filter-message','');
+  $('filter-dialog').showModal();
+});
 $('filter-form').addEventListener('submit',event => {
   event.preventDefault();
   const filters = {band:$('band-filter').value,theme:$('theme-filter').value,untried:$('untried-filter').checked};
-  void loadPuzzle({filters,exclude:false,fromFilter:true});
+  void loadPuzzle({filters,mode:'practice',exclude:false,fromFilter:true});
+});
+async function requestHint() {
+  if (state.busy || state.status !== 'playing') return;
+  setBusy(true);
+  try {
+    const {square} = await api('hint',{run:state.run});
+    state.hintSquare = square;
+    state.usedHint = true;
+    $('status').textContent = 'Hint: move the highlighted piece on ' + square + '.';
+    drawBoard();
+  } catch (error) { $('status').textContent = error.message; }
+  finally { setBusy(false); }
+}
+$('hint-button').addEventListener('click',() => {
+  if (state.puzzle?.rated && !state.usedHint) $('hint-dialog').showModal();
+  else void requestHint();
+});
+$('confirm-hint').addEventListener('click',() => {
+  $('hint-dialog').close();
+  void requestHint();
+});
+
+function setFocusMode(enabled) {
+  document.body.classList.toggle('board-focus',enabled);
+  $('focus-mode').setAttribute('aria-pressed',String(enabled));
+  $('focus-mode').querySelector('span').textContent = enabled ? 'Exit full board' : 'Full board';
+}
+async function leaveFocusMode() {
+  setFocusMode(false);
+  if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+}
+$('focus-mode').addEventListener('click',async () => {
+  if (document.body.classList.contains('board-focus')) { await leaveFocusMode(); return; }
+  setFocusMode(true);
+  if (document.documentElement.requestFullscreen) {
+    try { await document.documentElement.requestFullscreen(); } catch { /* The page layout also supports focus mode. */ }
+  }
+});
+document.addEventListener('fullscreenchange',() => { if (!document.fullscreenElement) setFocusMode(false); });
+document.addEventListener('keydown',event => {
+  if (event.key === 'Escape' && !document.querySelector('dialog[open]') && document.body.classList.contains('board-focus')) {
+    void leaveFocusMode();
+  }
 });
 
 function authFields(register) {
@@ -462,9 +582,11 @@ async function afterAuth(user) {
   $('account-dialog').close();
   // The server binds each run to the identity that opened the puzzle.
   if (state.puzzle) await loadPuzzle({id:state.puzzle.id,exclude:false});
+  await loadPlayer();
   if (location.hash === '#progress') await showProgress();
 }
 $('account-button').addEventListener('click',openAccount);
+$('guest-rating').addEventListener('click',openAccount);
 $('auth-switch').addEventListener('click',() => authFields(!state.registration));
 for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click',() => $(button.dataset.close).close());
 for (const dialog of document.querySelectorAll('dialog')) {
@@ -551,7 +673,8 @@ async function showProgress() {
     const data = await api('progress');
     if (state.progressRequest !== version) return;
     const totals = element('div',undefined,'progress-summary');
-    const stats = [['Attempts',data.summary.attempts],['Solved',data.summary.solved],['Accuracy',percent(data.summary.solved,data.summary.attempts)]];
+    const stats = [['Puzzle rating',data.player.rating],['Level',data.player.level],['Total XP',data.player.points],
+      ['Attempts',data.summary.attempts],['Solved',data.summary.solved],['Accuracy',percent(data.summary.solved,data.summary.attempts)]];
     for (const [label,count] of stats) {
       const card = element('div',undefined,'panel');
       card.append(element('span',label,'field-label'),element('strong',count));
@@ -564,15 +687,18 @@ async function showProgress() {
     const history = data.history.map(row => [
       replayLink(row.puzzle_id),row.rating,
       element('span',row.is_correct ? 'Solved' : 'Missed','result-pill' + (row.is_correct ? '' : ' missed')),
-      row.submitted_move,dateLabel(row.attempted_at)
+      row.submitted_move, row.elapsed_seconds == null ? '–' : duration(row.elapsed_seconds),
+      row.rated ? (row.rating_delta > 0 ? '+' : '') + row.rating_delta : '–',row.points,
+      dateLabel(row.attempted_at)
     ]);
-    target.replaceChildren(totals,reports,reportTable('Recent attempts',['Puzzle','Rating','Result','Last move','Played'],history));
+    target.replaceChildren(totals,reports,reportTable('Recent attempts',['Puzzle','Difficulty','Result','Last move','Time','Rating change','XP','Played'],history));
   } catch (error) {
     if (version === state.progressRequest) target.replaceChildren(emptyPanel('Unable to load results',error.message,'Try again',showProgress));
   }
 }
 function route() {
   const progress = location.hash === '#progress';
+  if (progress && document.body.classList.contains('board-focus')) void leaveFocusMode();
   $('practice-view').hidden = progress;
   $('progress-view').hidden = !progress;
   for (const link of document.querySelectorAll('[data-nav]')) {
@@ -590,8 +716,8 @@ async function start() {
     const meta = await api('meta');
     state.meta = meta;
     showUser(meta.user);
-    $('total-count').textContent = Number(meta.total).toLocaleString();
-    $('band-count').textContent = meta.bands.length;
+    void loadPlayer();
+    $('library-count').textContent = Number(meta.total).toLocaleString() + ' puzzles';
     const bandOptions = meta.bands.map(b => new Option(b + '–' + (Number(b) + 99),String(b)));
     $('band-filter').replaceChildren(new Option('All ratings',''),...bandOptions);
     const themeOptions = [...meta.themes].sort((a,b) => formatTheme(a).localeCompare(formatTheme(b))).map(item => new Option(formatTheme(item),item));
@@ -603,7 +729,7 @@ async function start() {
     return;
   } finally { setBusy(false); route(); }
   const requested = new URLSearchParams(location.search).get('puzzle');
-  await loadPuzzle({id:requested && /^[A-Za-z0-9]{1,10}$/.test(requested) ? requested : state.meta.featured || undefined});
+  await loadPuzzle({id:requested && /^[A-Za-z0-9]{1,10}$/.test(requested) ? requested : state.user ? undefined : state.meta.featured || undefined});
 }
 refreshSettings();
 route();

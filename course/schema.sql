@@ -58,3 +58,17 @@ CREATE TABLE IF NOT EXISTS attempts (
 );
 CREATE INDEX IF NOT EXISTS attempts_recent_by_user ON attempts (user_id, attempted_at DESC, attempt_id DESC);
 CREATE INDEX IF NOT EXISTS attempts_by_puzzle_user ON attempts (puzzle_id, user_id);
+
+ALTER TABLE attempts
+    ADD COLUMN IF NOT EXISTS rating_delta int NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS points int NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS elapsed_seconds int,
+    ADD COLUMN IF NOT EXISTS hinted boolean NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS rated boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS training_hints (
+    user_id int NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    puzzle_id varchar(10) NOT NULL REFERENCES puzzles(puzzle_id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, puzzle_id)
+);
+CREATE INDEX IF NOT EXISTS training_hints_puzzle ON training_hints(puzzle_id);

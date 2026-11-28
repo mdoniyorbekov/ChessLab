@@ -72,10 +72,59 @@ def insert_batch(connection, records):
 
 def solution(connection, puzzle_id):
     return connection.execute("""
-        SELECT p.fen, ARRAY(SELECT uci_move FROM puzzle_moves
+        SELECT p.fen, p.rating, ARRAY(SELECT uci_move FROM puzzle_moves
             WHERE puzzle_id = p.puzzle_id ORDER BY move_number) AS moves
         FROM puzzles p WHERE p.puzzle_id = %s FOR KEY SHARE
     """, (puzzle_id,)).fetchone()
+
+
+def player_stats(rating, points):
+    return dict(rating=rating, points=points, level=1 + points // 100,
+                level_points=points % 100, next_level=100)
+
+
+def player(connection, user_id):
+    totals = connection.execute("""
+        SELECT 1200 + coalesce(sum(rating_delta),0) AS rating,
+            coalesce(sum(points),0) AS points FROM attempts WHERE user_id=%s
+    """, (user_id,)).fetchone()
+    return player_stats(**totals)
+
+
+def record_attempt(connection, uid, run, move, solved, puzzle_rating, seconds):
+    current = player(connection, uid)
+    previous = connection.execute("""
+        SELECT submitted_move,is_correct,rating_delta,points,elapsed_seconds,hinted,rated
+        FROM attempts WHERE run_id=%s
+    """, (run["k"],)).fetchone()
+    if previous:
+        if (previous["submitted_move"], previous["is_correct"]) != (move, solved):
+            return None
+        return dict(seconds=previous["elapsed_seconds"], rated=previous["rated"],
+                    hinted=previous["hinted"], delta=previous["rating_delta"],
+                    earned=previous["points"], player=current)
+    record = connection.execute("""
+        SELECT EXISTS(SELECT 1 FROM attempts WHERE user_id=%s AND puzzle_id=%s) AS tried,
+               EXISTS(SELECT 1 FROM training_hints WHERE user_id=%s AND puzzle_id=%s) AS hinted
+    """, (uid, run["id"], uid, run["id"])).fetchone()
+    rated = run.get("mode") != "practice" and not record["tried"]
+    hinted = record["hinted"]
+    expected = 1 / (1 + 10 ** ((puzzle_rating - current["rating"]) / 400))
+    delta, points = 0, 0
+    if rated:
+        if solved and not hinted:
+            delta = max(1, int(32 * (1 - expected) + .5))
+            points = 10 + int(10 * (1 - expected) + .5)
+        else:
+            delta = -min(current["rating"] - 100, max(1, int(32 * expected + .5)))
+            points = 5 if solved else 0
+    connection.execute("""
+        INSERT INTO attempts(user_id,puzzle_id,submitted_move,is_correct,run_id,
+                             rating_delta,points,elapsed_seconds,hinted,rated)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+    """, (uid, run["id"], move, solved, run["k"], delta, points, seconds, hinted, rated))
+    return dict(seconds=seconds, rated=rated, hinted=hinted, delta=delta, earned=points,
+                player=player_stats(current["rating"] + delta, current["points"] + points))
 
 
 def progress(connection, user_id):
@@ -83,7 +132,8 @@ def progress(connection, user_id):
     count = "count(*) AS attempts, count(*) FILTER (WHERE is_correct) AS solved"
     summary = connection.execute(f"SELECT {count} FROM attempts WHERE user_id=%s", params).fetchone()
     history = connection.execute("""
-        SELECT a.puzzle_id, p.rating, a.is_correct, a.submitted_move, a.attempted_at
+        SELECT a.puzzle_id, p.rating, a.is_correct, a.submitted_move, a.attempted_at,
+               a.elapsed_seconds,a.rating_delta,a.points,a.rated
         FROM attempts a JOIN puzzles p USING (puzzle_id) WHERE a.user_id=%s
         ORDER BY attempted_at DESC, attempt_id DESC LIMIT 100
     """, params).fetchall()
@@ -98,4 +148,5 @@ def progress(connection, user_id):
         JOIN puzzle_themes pt USING (puzzle_id) JOIN themes t USING (theme_id)
         WHERE a.user_id=%s GROUP BY t.name ORDER BY attempts DESC, t.name
     """, params).fetchall()
-    return dict(summary=summary, history=history, bands=bands, themes=themes)
+    return dict(summary=summary, history=history, bands=bands, themes=themes,
+                player=player(connection, user_id))

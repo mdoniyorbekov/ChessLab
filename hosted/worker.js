@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import { assert, ApiError, identity, matches, passwordHash, sessionCookie, sign, verify } from './auth.js';
 import { isAdmin, manage, play } from './catalog.js';
 import { assets } from './generated-assets.js';
+import { player, recordAttempt } from './rating.js';
 
 const week=7*24*3600;
 const bands=Array.from({length:19},(_,i)=>800+100*i);
@@ -51,27 +52,45 @@ async function pick(url,db,env,who) {
   }
   const base='SELECT p.* FROM puzzles p'+(where.length?' WHERE '+where.join(' AND '):'');
   const exclude=q.get('exclude');
-  // A filter with a single result remains usable on the next draw.
-  const sql=base+(exclude?' ORDER BY p.puzzle_id=?, random()':' ORDER BY random()')+' LIMIT 1';
-  if(exclude) args.push(exclude);
+  const mode=q.get('mode')==='practice'||band||theme?'practice':'rated';
+  const order=[];
+  if(exclude){order.push('p.puzzle_id=?');args.push(exclude);}
+  if(who?.uid && mode==='rated' && !id){
+    order.push('EXISTS(SELECT 1 FROM attempts WHERE user_id=? AND puzzle_id=p.puzzle_id)');
+    order.push('CAST(abs(p.rating-?)/200 AS INTEGER)');
+    args.push(who.uid,(await player(db,who.uid)).rating);
+  }
+  const sql=base+' ORDER BY '+[...order,'random()'].join(',')+' LIMIT 1';
   const row=await db.prepare(sql).bind(...args).first();
   assert(row,404,'No puzzles match these filters.');
   const tags=await results(db.prepare('SELECT t.name FROM themes t JOIN puzzle_themes pt USING(theme_id) WHERE pt.puzzle_id=? ORDER BY t.name').bind(row.puzzle_id));
   const guest=who?.guest??crypto.randomUUID();
-  const run=await sign({kind:'run',id:row.puzzle_id,ply:0,nonce:crypto.randomUUID(),owner:who?.uid??guest},env.SIGNING_SECRET,24*3600);
+  const run=await sign({kind:'run',id:row.puzzle_id,ply:0,mode,started:Date.now(),nonce:crypto.randomUUID(),owner:who?.uid??guest},env.SIGNING_SECRET,24*3600);
   const headers={};
   if (!who) headers['Set-Cookie']=sessionCookie(await sign({kind:'session',guest},env.SIGNING_SECRET,week),week);
-  return output({id:row.puzzle_id,fen:row.fen,rating:row.rating,themes:tags.map(t=>t.name),game_url:row.game_url,run},200,headers);
+  const previous=who?.uid && await db.prepare('SELECT 1 FROM attempts WHERE user_id=? AND puzzle_id=? LIMIT 1').bind(who.uid,row.puzzle_id).first();
+  const hinted=who?.uid && await db.prepare('SELECT 1 FROM training_hints WHERE user_id=? AND puzzle_id=?').bind(who.uid,row.puzzle_id).first();
+  return output({id:row.puzzle_id,fen:row.fen,rating:row.rating,themes:tags.map(t=>t.name),game_url:row.game_url,run,
+    rated:!!who?.uid && mode==='rated' && !previous,hinted:!!hinted},200,headers);
 }
-async function move(db,env,who,input) {
+async function puzzleRun(db,env,who,input) {
   const run=await verify(input.run,env.SIGNING_SECRET);
   assert(run?.kind==='run' && run.owner===(who?.uid??who?.guest),409,'Start a new puzzle to continue this session.');
-  const lineRows=await results(db.prepare('SELECT p.fen,m.uci_move FROM puzzles p JOIN puzzle_moves m USING(puzzle_id) WHERE p.puzzle_id=? ORDER BY m.move_number').bind(run.id));
+  const lineRows=await results(db.prepare('SELECT p.fen,p.rating,m.uci_move FROM puzzles p JOIN puzzle_moves m USING(puzzle_id) WHERE p.puzzle_id=? ORDER BY m.move_number').bind(run.id));
   assert(lineRows.length>run.ply,409,'This puzzle is no longer available.');
   if(who.uid){
     const prior=await db.prepare('SELECT attempt_id FROM attempts WHERE run_id=?').bind(run.nonce).first();
     assert(!prior,409,'This attempt has already finished.');
   }
+  return {run,lineRows};
+}
+async function hint(db,env,who,input) {
+  const {run,lineRows}=await puzzleRun(db,env,who,input);
+  if(who.uid) await db.prepare('INSERT OR IGNORE INTO training_hints(user_id,puzzle_id) VALUES(?,?)').bind(who.uid,run.id).run();
+  return output({square:lineRows[run.ply].uci_move.slice(0,2)});
+}
+async function move(db,env,who,input) {
+  const {run,lineRows}=await puzzleRun(db,env,who,input);
   const board=new Chess(lineRows[0].fen),line=lineRows.map(r=>r.uci_move);
   for(let i=0;i<run.ply;i++) board.move(line[i]);
   const played=play(board,input.move);
@@ -85,10 +104,7 @@ async function move(db,env,who,input) {
     res.fen=board.fen();res.reply=reply.lan;res.last_move=reply.lan;res.reply_san=reply.san;
     res.run=await sign({...run,ply:run.ply+2},env.SIGNING_SECRET,24*3600);
   } else {
-    if(who.uid) {
-      const saved=await db.prepare('INSERT INTO attempts(run_id,user_id,puzzle_id,submitted_move,is_correct) VALUES(?,?,?,?,?) ON CONFLICT(run_id) DO NOTHING').bind(run.nonce,who.uid,run.id,input.move,correct?1:0).run();
-      assert(saved.meta.changes,409,'This attempt has already finished.');
-    }
+    if(who.uid) res.score=await recordAttempt(db,who.uid,run,input.move,correct,lineRows[0].rating);
     const replay=new Chess(lineRows[0].fen);
     const solution=mate?[...line.slice(0,run.ply),input.move]:line;
     res.solution=solution.map(uci=>replay.move(uci).san);
@@ -99,12 +115,12 @@ async function progress(db,who) {
   assert(who?.uid,401,'Sign in to see your progress.');
   const queries=[
     'SELECT count(*) AS attempts, coalesce(sum(is_correct),0) AS solved FROM attempts WHERE user_id=?',
-    'SELECT a.puzzle_id,p.rating,a.is_correct,a.submitted_move,a.attempted_at FROM attempts a JOIN puzzles p USING(puzzle_id) WHERE a.user_id=? ORDER BY a.attempt_id DESC LIMIT 100',
+    'SELECT a.puzzle_id,p.rating,a.is_correct,a.submitted_move,a.attempted_at,a.elapsed_seconds,a.rating_delta,a.points,a.rated FROM attempts a JOIN puzzles p USING(puzzle_id) WHERE a.user_id=? ORDER BY a.attempt_id DESC LIMIT 100',
     'SELECT cast(p.rating/100 AS integer)*100 AS band,count(*) AS attempts,sum(a.is_correct) AS solved FROM attempts a JOIN puzzles p USING(puzzle_id) WHERE a.user_id=? GROUP BY band ORDER BY band',
     'SELECT t.name AS theme,count(*) AS attempts,sum(a.is_correct) AS solved FROM attempts a JOIN puzzle_themes pt USING(puzzle_id) JOIN themes t USING(theme_id) WHERE a.user_id=? GROUP BY t.name ORDER BY attempts DESC,t.name'
   ];
   const [summary,history,bands,themes]=await db.batch(queries.map(sql=>db.prepare(sql).bind(who.uid)));
-  return output({summary:summary.results[0],history:history.results.map(h=>({...h,is_correct:!!h.is_correct})),bands:bands.results,themes:themes.results});
+  return output({summary:summary.results[0],history:history.results.map(h=>({...h,is_correct:!!h.is_correct})),bands:bands.results,themes:themes.results,player:await player(db,who.uid)});
 }
 async function handle(request,env) {
   const url=new URL(request.url),path=url.pathname;
@@ -138,8 +154,13 @@ async function handle(request,env) {
   }
   if(path==='/api/puzzles' && request.method==='GET') return pick(url,db,env,who);
   if(path==='/api/progress' && request.method==='GET') return progress(db,who);
+  if(path==='/api/player' && request.method==='GET') {
+    assert(who?.uid,401,'Sign in to see your puzzle rating.');
+    return output(await player(db,who.uid));
+  }
   if(request.method==='POST') {
     if(path==='/api/move') return move(db,env,who,input);
+    if(path==='/api/hint') return hint(db,env,who,input);
     if(['/api/login','/api/register'].includes(path)) return account(path,db,env,input);
     if(path==='/api/logout') return output({ok:true},200,{'Set-Cookie':sessionCookie('',0)});
   }

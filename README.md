@@ -4,6 +4,10 @@ Open the [public training board](https://cau-chess-tactics-lab.equalcorgi66.chat
 
 Open **Settings** beneath the board to choose a theme and piece set or adjust training feedback. A live board preview shows appearance changes, and the browser saves your preferences. After a missed puzzle, use **Retry** for a new attempt or **Show solution** to review the line.
 
+**Rated puzzles** start at a player rating of 1,200 and favor untried puzzles near that rating. A first, unassisted solve earns rating and 10–20 XP. A first miss or a hint-assisted finish costs rating. An assisted solve earns 5 XP. The rating change uses an Elo expectation with K=32 and a floor of 100. Every 100 XP advances one level. Custom puzzles and repeats count toward attempt history without changing rating or XP. A hint highlights the piece to move. Thinking time is measured for the whole run and appears in completed attempt history.
+
+Use **Full board** below the board for a larger board with a compact control strip. Exit with Escape or the same button. Progress, custom filters and board settings each open in their own view.
+
 ## Classroom demonstration
 
 1. Sign in and open [featured puzzle 0Bir2](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/?puzzle=0Bir2).

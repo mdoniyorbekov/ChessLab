@@ -4,6 +4,7 @@ import io
 import os
 import re
 import secrets
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
@@ -171,36 +172,80 @@ def create_app(config=None):
                 abort(401, "Sign in to filter your untried puzzles.")
             where.append("NOT EXISTS (SELECT 1 FROM attempts a WHERE a.puzzle_id=p.puzzle_id AND a.user_id=%s)")
             params.append(session["uid"])
-        if args.get("exclude") and not args.get("id"):
-            where.append("p.puzzle_id<>%s")
-            params.append(args["exclude"])
         clause = " AND ".join(where) or "TRUE"
+        uid = session.get("uid")
+        mode = "practice" if args.get("mode") == "practice" or args.get("band") or args.get("theme") else "rated"
         with db() as conn:
+            order = []
+            if args.get("exclude") and not args.get("id"):
+                order.append("(p.puzzle_id=%s)")
+                params.append(args["exclude"])
+            if uid and mode == "rated" and not args.get("id"):
+                order.append("EXISTS(SELECT 1 FROM attempts WHERE user_id=%s AND puzzle_id=p.puzzle_id)")
+                order.append("abs(p.rating-%s)/200")
+                params.extend((uid, storage.player(conn, uid)["rating"]))
+            ordering = ", ".join([*order, "random()"])
             puzzle = conn.execute(f"""
                 SELECT p.puzzle_id AS id,p.fen,p.rating,p.game_url,
                     ARRAY(SELECT t.name FROM puzzle_themes pt JOIN themes t USING (theme_id)
                           WHERE pt.puzzle_id=p.puzzle_id ORDER BY t.name) AS themes
-                FROM puzzles p WHERE {clause} ORDER BY random() LIMIT 1
+                FROM puzzles p WHERE {clause} ORDER BY {ordering} LIMIT 1
             """, params).fetchone()
+            rated = bool(puzzle and uid and mode == "rated" and not conn.execute(
+                "SELECT 1 FROM attempts WHERE user_id=%s AND puzzle_id=%s LIMIT 1",
+                (uid, puzzle["id"])).fetchone())
+            hinted = bool(puzzle and uid and conn.execute(
+                "SELECT 1 FROM training_hints WHERE user_id=%s AND puzzle_id=%s",
+                (uid, puzzle["id"])).fetchone())
         if puzzle is None:
             abort(404, "No puzzles match these filters.")
         session.setdefault("nonce", secrets.token_urlsafe(24))
-        run = dict(id=puzzle["id"], k=str(uuid4()), step=0, owner=session["nonce"])
-        return dict(**puzzle, run=signer.dumps(run))
+        run = dict(id=puzzle["id"], k=str(uuid4()), step=0, owner=session["nonce"], mode=mode, started=time.time())
+        return dict(**puzzle, run=signer.dumps(run), rated=rated, hinted=hinted)
 
-    @app.post("/api/move")
-    def move():
-        data = body()
+    def read_run(data):
         try:
             run = signer.loads(api_text(data, "run"), max_age=86400)
         except BadData:
             abort(400, "This puzzle session has expired. Start another puzzle.")
         if run["owner"] != session.get("nonce"):
             abort(403, "Start a new puzzle in this session.")
-        submitted = api_text(data, "move")
+        return run
+
+    @app.post("/api/hint")
+    def hint():
+        run = read_run(body())
+        uid = session.get("uid")
         with db() as conn:
+            if uid:
+                conn.execute("SELECT user_id FROM users WHERE user_id=%s FOR UPDATE", (uid,))
+                if conn.execute("SELECT 1 FROM attempts WHERE run_id=%s", (run["k"],)).fetchone():
+                    abort(409, "This puzzle run already has a result.")
             puzzle = storage.solution(conn, run["id"])
-            if not puzzle:
+            if not puzzle or run["step"] >= len(puzzle["moves"]):
+                abort(404, "This puzzle is no longer available.")
+            if uid:
+                conn.execute("INSERT INTO training_hints VALUES (%s,%s) ON CONFLICT DO NOTHING", (uid, run["id"]))
+            return dict(square=puzzle["moves"][run["step"]][:2])
+
+    @app.get("/api/player")
+    def player():
+        if "uid" not in session:
+            abort(401, "Sign in to see your puzzle rating.")
+        with db() as conn:
+            return storage.player(conn, session["uid"])
+
+    @app.post("/api/move")
+    def move():
+        data = body()
+        run = read_run(data)
+        submitted = api_text(data, "move")
+        uid = session.get("uid")
+        with db() as conn:
+            if uid:
+                conn.execute("SELECT user_id FROM users WHERE user_id=%s FOR UPDATE", (uid,))
+            puzzle = storage.solution(conn, run["id"])
+            if not puzzle or run["step"] >= len(puzzle["moves"]):
                 abort(404, "This puzzle is no longer available.")
             moves = puzzle["moves"]
             board = chess.Board(puzzle["fen"])
@@ -225,19 +270,14 @@ def create_app(config=None):
                 status = "continue"
             result = dict(status=status, fen=board.fen(), run=signer.dumps(run) if status=="continue" else None,
                           last_move=reply or submitted, reply=reply, san=san, reply_san=reply_san)
-            uid = session.get("uid")
             if status != "continue":
                 result["solution"] = san_line(puzzle["fen"], moves)
                 if uid is not None:
-                    stored = conn.execute("""
-                        INSERT INTO attempts(user_id,puzzle_id,submitted_move,is_correct,run_id)
-                        VALUES (%s,%s,%s,%s,%s) ON CONFLICT (run_id) DO NOTHING RETURNING attempt_id
-                    """, (uid, run["id"], submitted, status=="solved", run["k"])).fetchone()
-                    if stored is None:
-                        previous = conn.execute("SELECT submitted_move,is_correct FROM attempts WHERE run_id=%s",
-                                                (run["k"],)).fetchone()
-                        if (previous["submitted_move"], previous["is_correct"]) != (submitted, status=="solved"):
-                            abort(409, "This puzzle run already has a result.")
+                    seconds = max(0, int(time.time() - run.get("started", time.time())))
+                    result["score"] = storage.record_attempt(conn, uid, run, submitted,
+                                                             status == "solved", puzzle["rating"], seconds)
+                    if result["score"] is None:
+                        abort(409, "This puzzle run already has a result.")
             elif uid and conn.execute("SELECT 1 FROM attempts WHERE run_id=%s", (run["k"],)).fetchone():
                 abort(409, "This puzzle run already has a result.")
         return result

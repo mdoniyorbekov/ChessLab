@@ -27,6 +27,12 @@ export const attempts = sqliteTable('attempts',{
   attempt_id:integer().primaryKey(), run_id:text().notNull().unique(),
   user_id:integer().notNull().references(()=>users.user_id,{onDelete:'restrict'}),
   puzzle_id:text().notNull().references(()=>puzzles.puzzle_id,{onDelete:'restrict'}),
-  submitted_move:text().notNull(), is_correct:integer().notNull(), attempted_at:timestamp()
+  submitted_move:text().notNull(), is_correct:integer().notNull(), attempted_at:timestamp(),
+  rating_delta:integer().notNull().default(0), points:integer().notNull().default(0),
+  elapsed_seconds:integer(), hinted:integer().notNull().default(0), rated:integer().notNull().default(0)
 }, t=>[index('recent_attempts').on(t.user_id,t.attempted_at),index('tried_puzzles').on(t.user_id,t.puzzle_id),
   check('correct_flag',sql`${t.is_correct} in (0,1)`),check('valid_submitted_uci',validMove(sql`${t.submitted_move}`))]);
+export const hints = sqliteTable('training_hints',{
+  user_id:integer().notNull().references(()=>users.user_id,{onDelete:'cascade'}),
+  puzzle_id:text().notNull().references(()=>puzzles.puzzle_id,{onDelete:'cascade'})
+}, t=>[primaryKey({columns:[t.user_id,t.puzzle_id]}),index('training_hints_puzzle').on(t.puzzle_id)]);

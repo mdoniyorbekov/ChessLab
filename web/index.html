@@ -9,8 +9,8 @@
   <link rel="canonical" href="https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/">
   <link rel="icon" href="/assets/bN.png">
   <link rel="stylesheet" href="/assets/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/app.js"></script>
+  <link rel="stylesheet" href="/style.css?v=rated">
+  <script type="module" src="/app.js?v=rated"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -29,19 +29,21 @@
   </header>
   <main id="main" class="wrap" tabindex="-1">
     <section id="practice-view" aria-labelledby="practice-title">
-      <div class="page-intro">
-        <div>
-          <h1 id="practice-title">Tactics training</h1>
-        </div>
-        <div class="library-stats" aria-label="Training collection">
-          <div><strong id="total-count">–</strong><span>Puzzles</span></div>
-          <div><strong id="band-count">–</strong><span>Rating bands</span></div>
+      <div class="puzzle-toolbar">
+        <h1 id="practice-title">Puzzles</h1>
+        <div class="mode-picker" aria-label="Puzzle mode">
+          <button id="rated-mode" type="button" aria-pressed="true">Rated</button>
+          <button id="custom-mode" type="button" aria-haspopup="dialog" aria-pressed="false"><i data-icon="sliders"></i>Custom</button>
         </div>
       </div>
       <div class="training-layout">
         <section class="board-section" aria-label="Interactive chessboard">
           <div class="board-frame">
-            <div class="board-head"><span class="board-head-label"><i data-icon="board"></i><span class="desktop-board-label">Training board</span><span id="mobile-board-label">Training board</span></span><span class="board-head-id" id="board-id">Loading position…</span></div>
+            <div class="board-head">
+              <span id="mobile-board-label" class="board-head-label">Loading position…</span>
+              <span class="board-head-id" id="board-id">Puzzle</span>
+              <span class="clock" aria-label="Thinking time"><i data-icon="clock"></i><time id="puzzle-timer">0:00</time></span>
+            </div>
             <div class="board-surface">
               <div id="ranks" class="rank-axis" aria-hidden="true"></div>
               <div id="board" class="board" role="group" aria-label="Chessboard"></div>
@@ -49,40 +51,40 @@
             </div>
           </div>
           <div class="board-tools">
-            <button type="button" class="text-button" data-settings><i data-icon="gear"></i>Settings</button>
-            <button type="button" id="flip-board" class="text-button"><i data-icon="flip"></i>Flip board</button>
+            <button type="button" class="text-button" data-settings><i data-icon="gear"></i><span>Settings</span></button>
+            <button type="button" id="flip-board" class="text-button"><i data-icon="flip"></i><span>Flip board</span></button>
+            <button type="button" id="focus-mode" class="text-button" aria-pressed="false"><i data-icon="expand"></i><span>Full board</span></button>
           </div>
         </section>
         <aside class="practice-side" aria-label="Puzzle information and settings">
           <section class="brief panel" aria-labelledby="puzzle-title">
-            <div class="card-header"><span class="section-mark"><i data-icon="puzzle"></i></span><span>Training puzzle</span></div>
+            <div class="card-header">
+              <div class="player-card" id="player-card" hidden>
+                <div class="player-stats">
+                  <span class="level-badge" id="player-level">1</span>
+                  <div><strong id="player-rating">1,200</strong><span>Puzzle rating</span></div>
+                  <a href="#progress" id="player-points">0 XP</a>
+                </div>
+                <div class="level-track"><progress id="level-progress" max="100" value="0" aria-label="XP toward next level"></progress><span id="level-caption">Level 1</span></div>
+              </div>
+              <button type="button" id="guest-rating" class="text-button"><i data-icon="chart"></i>Sign in to earn rating and XP</button>
+            </div>
             <div class="turn-title"><span class="turn-stone" id="turn-stone" aria-hidden="true"></span><h2 id="puzzle-title">Loading puzzle</h2></div>
             <p id="status" class="status-text" aria-live="polite">Opening the training board…</p>
-            <div class="puzzle-facts">
-              <div><span class="field-label">Rating</span><strong id="puzzle-rating">–</strong></div>
-              <div><span class="field-label">Themes</span><div id="theme-list" class="theme-list">–</div></div>
-            </div>
             <div id="move-section" class="move-section" hidden><span class="field-label">Your line</span><div id="moves" class="move-line"></div></div>
             <div id="solution-section" class="move-section" hidden><span class="field-label">Solution</span><div id="solution" class="move-line"></div></div>
             <div class="puzzle-actions">
+              <button id="hint-button" class="secondary" type="button"><i data-icon="bulb"></i>Hint</button>
               <button id="retry-puzzle" class="secondary" type="button" hidden><i data-icon="retry"></i>Retry</button>
               <button id="next-puzzle" class="primary" type="button"><span>Next puzzle</span><i data-icon="arrow"></i></button>
             </div>
             <button id="reveal-solution" class="text-button" type="button" hidden>Show solution</button>
-            <a id="game-link" class="source-link" target="_blank" rel="noopener noreferrer" hidden>View source game<i data-icon="external"></i></a>
+            <div id="puzzle-facts" class="puzzle-facts" hidden>
+              <div><span class="field-label">Puzzle rating</span><strong id="puzzle-rating">–</strong></div>
+              <div><span class="field-label">Themes</span><div id="theme-list" class="theme-list"></div></div>
+              <a id="game-link" class="source-link" target="_blank" rel="noopener noreferrer" hidden>Source game<i data-icon="external"></i></a>
+            </div>
           </section>
-          <details class="filter-panel panel" open>
-            <summary><span><i data-icon="sliders"></i>Practice filters</span><i data-icon="chevron"></i></summary>
-            <form id="filter-form">
-              <div class="filter-controls">
-                <label>Rating band<select id="band-filter"><option value="">All ratings</option></select></label>
-                <label>Theme<select id="theme-filter"><option value="">All themes</option></select></label>
-              </div>
-              <label class="check-label" id="untried-label" hidden><input id="untried-filter" type="checkbox">Untried puzzles only</label>
-              <button type="submit" class="secondary w-100" id="apply-filters">Apply filters</button>
-              <p class="form-message" id="filter-message" role="status" hidden></p>
-            </form>
-          </details>
         </aside>
       </div>
     </section>
@@ -91,7 +93,25 @@
       <div id="progress-content" aria-live="polite"></div>
     </section>
   </main>
-  <footer class="site-footer wrap"><span>CAU Chess Tactics Lab <b aria-hidden="true">/</b> Database Systems</span><a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener noreferrer">Puzzles from Lichess<i data-icon="external"></i></a></footer>
+  <footer class="site-footer wrap"><span>CAU Chess Tactics Lab <b aria-hidden="true">/</b> <span id="library-count">Database Systems</span></span><a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener noreferrer">Puzzles from Lichess<i data-icon="external"></i></a></footer>
+  <dialog id="filter-dialog" aria-labelledby="filter-title">
+    <div class="dialog-head"><h2 id="filter-title">Custom practice</h2><button type="button" class="icon-button" data-close="filter-dialog" aria-label="Close custom practice"><i data-icon="close"></i></button></div>
+    <p>Pick a rating band or theme for unrated practice.</p>
+    <form id="filter-form">
+      <div class="filter-controls">
+        <label>Rating band<select id="band-filter"><option value="">All ratings</option></select></label>
+        <label>Theme<select id="theme-filter"><option value="">All themes</option></select></label>
+      </div>
+      <label class="check-label" id="untried-label" hidden><input id="untried-filter" type="checkbox">Untried puzzles only</label>
+      <button type="submit" class="primary w-100" id="apply-filters">Start practice</button>
+      <p class="form-message" id="filter-message" role="status" hidden></p>
+    </form>
+  </dialog>
+  <dialog id="hint-dialog" aria-labelledby="hint-title">
+    <div class="dialog-head"><h2 id="hint-title">Use a hint?</h2><button type="button" class="icon-button" data-close="hint-dialog" aria-label="Close hint"><i data-icon="close"></i></button></div>
+    <p>A hint highlights the piece to move. If you finish this rated puzzle with a hint, your rating goes down. A solve still earns 5 XP.</p>
+    <button type="button" id="confirm-hint" class="primary w-100">Show hint</button>
+  </dialog>
   <dialog id="account-dialog" aria-labelledby="account-title">
     <div class="dialog-head"><span class="brand-icon small" aria-hidden="true"><img src="/assets/wN.png" alt=""></span><button type="button" class="icon-button" data-close="account-dialog" aria-label="Close account dialog"><i data-icon="close"></i></button></div>
     <h2 id="account-title">Sign in</h2><p id="account-intro">Save your attempts and follow your accuracy over time.</p>

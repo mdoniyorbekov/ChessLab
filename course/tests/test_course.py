@@ -100,6 +100,25 @@ class CourseTests(unittest.TestCase):
         self.assertTrue(chess.Board(self.play(p["run"], alt, "solved")["fen"]).is_checkmate())
         self.assertEqual(self.client.get("/api/progress").status_code, 401)
 
+    def test_hint_scoring_and_rating_persistence(self):
+        self.register()
+        first = self.start("01ngC")
+        self.assertTrue(first["rated"])
+        response = self.client.post("/api/hint", json={"run":first["run"]})
+        self.assertEqual(response.json, {"square":"a5"})
+        restarted = self.start("01ngC")
+        self.assertTrue(restarted["hinted"])
+        score = self.play(restarted["run"], "a5a3", "solved")["score"]
+        self.assertEqual((score["delta"], score["earned"]), (-28, 5))
+        self.assertEqual(self.client.get("/api/player").json["rating"], 1172)
+        self.assertFalse(self.start("01ngC")["rated"])
+        clean = self.start("0Bir2")
+        continued = self.play(clean["run"], "c5d7", "continue")
+        score = self.play(continued["run"], "c1c8", "solved")["score"]
+        self.assertGreater(score["delta"], 0)
+        self.assertGreaterEqual(score["earned"], 10)
+        self.assertEqual(self.client.get("/api/progress").json["player"], score["player"])
+
     def test_04_authentication_and_visibility(self):
         data = self.register()
         self.assertEqual(self.client.post("/api/register", json=data).status_code, 409)

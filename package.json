@@ -7,11 +7,12 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "bootstrap": "^5.3.8",
     "chess.js": "1.4.0"
   },
   "devDependencies": {
-    "esbuild": "0.25.12",
     "drizzle-kit": "0.31.8",
-    "drizzle-orm": "0.44.7"
+    "drizzle-orm": "0.44.7",
+    "esbuild": "0.25.12"
   }
 }

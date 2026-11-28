@@ -9,6 +9,7 @@
   <link rel="canonical" href="https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/">
   <link rel="icon" href="/assets/bN.png">
   <link rel="preload" href="/assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/bootstrap-utilities.min.css">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -63,7 +64,7 @@
             </div>
             <div id="move-section" class="move-section" hidden><span class="field-label">Your line</span><div id="moves" class="move-line"></div></div>
             <div id="solution-section" class="move-section" hidden><span class="field-label">Solution</span><div id="solution" class="move-line"></div></div>
-            <button id="next-puzzle" class="primary full" type="button">Next puzzle<i data-icon="arrow"></i></button>
+            <button id="next-puzzle" class="primary w-100" type="button">Next puzzle<i data-icon="arrow"></i></button>
             <a id="game-link" class="source-link" target="_blank" rel="noopener noreferrer" hidden>View source game<i data-icon="external"></i></a>
           </section>
           <details class="filter-panel panel" open>
@@ -74,7 +75,7 @@
                 <label>Theme<select id="theme-filter"><option value="">All themes</option></select></label>
               </div>
               <label class="check-label" id="untried-label" hidden><input id="untried-filter" type="checkbox">Untried puzzles only</label>
-              <button type="submit" class="secondary full" id="apply-filters">Apply filters</button>
+              <button type="submit" class="secondary w-100" id="apply-filters">Apply filters</button>
               <p class="form-message" id="filter-message" role="status" hidden></p>
             </form>
           </details>
@@ -94,10 +95,10 @@
       <label>Username<input id="username" name="username" autocomplete="username" maxlength="50" required></label>
       <label id="email-field" hidden>Email<input id="email" name="email" type="email" autocomplete="email" maxlength="255"></label>
       <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required></label>
-      <p id="account-error" class="form-error" role="alert" hidden></p><button type="submit" id="account-submit" class="primary full">Sign in</button>
+      <p id="account-error" class="form-error" role="alert" hidden></p><button type="submit" id="account-submit" class="primary w-100">Sign in</button>
       <button type="button" id="auth-switch" class="switch-link">Create an account</button>
     </form>
-    <div id="signed-in-actions" hidden><button class="secondary full" id="sign-out" type="button">Sign out</button><p class="form-error" id="logout-error" role="alert" hidden></p></div>
+    <div id="signed-in-actions" hidden><button class="secondary w-100" id="sign-out" type="button">Sign out</button><p class="form-error" id="logout-error" role="alert" hidden></p></div>
   </dialog>
   <dialog id="promotion-dialog" aria-labelledby="promotion-title"><div class="dialog-head"><h2 id="promotion-title">Promote pawn</h2><button type="button" class="icon-button" data-close="promotion-dialog" aria-label="Cancel promotion"><i data-icon="close"></i></button></div><div id="promotion-options"></div></dialog>
   <noscript><p class="wrap">Enable JavaScript to play on the interactive board.</p></noscript>

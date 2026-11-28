@@ -32,7 +32,8 @@ def main():
     for start in range(0, len(rows), 50):
         payload = {"rows": rows[start:start + 50], "skipExisting": True}
         request = Request(origin + "/api/admin/import", data=json.dumps(payload).encode(),
-                          headers={"Content-Type": "application/json", "Authorization": "Basic " + auth})
+                          headers={"Content-Type": "application/json", "Authorization": "Basic " + auth,
+                                   "User-Agent": "CAU-Chess-Tactics-Lab/1.0 (course dataset importer)"})
         for attempt in range(5):
             try:
                 with urlopen(request, timeout=45) as response:

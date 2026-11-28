@@ -97,7 +97,6 @@ h1 em{color:#527361;font-weight:400}
 .primary:hover{background:#173a2b}
 .primary .icon{width:16px;height:16px}
 .secondary{border-color:#aebba9;background:transparent;color:var(--pine)}
-.full{width:100%}
 .source-link,.switch-link{width:max-content;max-width:100%;margin:12px auto 0;color:var(--muted);gap:5px;font-size:12px;font-weight:550}
 .source-link .icon,.site-footer .icon{height:12px;width:12px}
 .inline-link{color:var(--pine);padding:0;text-decoration:underline;text-underline-offset:2px;font-size:inherit}
@@ -162,7 +161,7 @@ dialog p,.progress-empty p{color:var(--muted);font-size:14px;margin:8px 0 18px}
   .header-content{min-height:62px}
   .page-intro{padding:21px 0 20px}
   h1{font-size:65px;margin-block:6px}
-  .training-layout{grid-template-columns:minmax(375px,min(56%,calc(100svh - 304px))) minmax(0,1fr);gap:28px}
+  .training-layout{grid-template-columns:minmax(445px,min(56%,calc(100svh - 266px))) minmax(0,1fr);gap:28px}
   .brief{padding:22px}
   .turn-title{margin-top:12px}
   .puzzle-facts{margin-block:14px;padding-block:12px}

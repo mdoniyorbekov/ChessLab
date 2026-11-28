@@ -9,6 +9,8 @@ Open the [public training board](https://cau-chess-tactics-lab.equalcorgi66.chat
 3. Reopen the featured puzzle and try **c5 to b7**. Open **My progress** to compare the two recorded results. A new account with exactly these two attempts will show 50% accuracy.
 4. For the database demonstration, start **run-course.bat**. Follow the [course walkthrough](course/README.md) for pgAdmin, administrative CRUD, the five SQL queries, constraints and integration tests.
 
+For a prepared public demonstration, the player account `demo_player` starts with one solved and one failed attempt on the featured puzzle. Its sign-in details are in `../.private/demo-player.json` on the project owner's computer. A professor can also play as a guest or create an independent account.
+
 ## Implementation
 
 | Edition | Runtime and storage | Use |
@@ -16,7 +18,16 @@ Open the [public training board](https://cau-chess-tactics-lab.equalcorgi66.chat
 | Public website | Cloudflare Worker, chess.js, managed D1 SQL database | Browser access without running the student's computer |
 | Course installation | Flask, python-chess, PostgreSQL 16+ | Direct SQL inspection, schema and transaction demonstrations |
 
-Both editions serve the same HTML, CSS, JavaScript, board artwork and fixed Lichess sample. Each installation owns its player accounts and results. The responsive interface uses custom CSS. The [dataset notes](data/README.md) describe the 19 rating bands, sampling seed, checksums and reproduction procedure.
+Both editions serve the same HTML, CSS, JavaScript, board artwork and fixed Lichess sample. Each installation owns its player accounts and results. The responsive interface uses Bootstrap 5 utilities and custom CSS. The [dataset notes](data/README.md) describe the 19 rating bands, sampling seed, checksums and reproduction procedure.
+
+```mermaid
+erDiagram
+    users ||--o{ attempts : records
+    puzzles ||--o{ attempts : receives
+    puzzles ||--|{ puzzle_moves : orders
+    puzzles ||--o{ puzzle_themes : has
+    themes ||--o{ puzzle_themes : classifies
+```
 
 ## Hosted administration and verification
 

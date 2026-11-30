@@ -91,7 +91,7 @@ def create_app(config=None):
 
     @app.get("/<name>")
     def frontend(name):
-        if name not in {"style.css", "app.js", "favicon.ico", "robots.txt", "sitemap.xml"}:
+        if name not in {"style.css", "app.js", "analysis.js", "analysis-engine.js", "favicon.ico", "robots.txt", "sitemap.xml"}:
             abort(404)
         return send_from_directory(ROOT / "web", name)
 

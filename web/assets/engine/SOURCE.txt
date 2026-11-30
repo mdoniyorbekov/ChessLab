@@ -1,0 +1,15 @@
+Stockfish.js 19 Lite, single-threaded WebAssembly build (v19.0.1).
+
+This directory redistributes the unmodified JavaScript and WebAssembly files
+from the Stockfish.js release under the GNU General Public License, version 3.
+The license is included in Copying.txt.
+
+Release and binaries:
+https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.1
+
+Corresponding source, build scripts, and neural network download instructions:
+https://github.com/nmrugg/stockfish.js/tree/v19.0.1
+https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.1.tar.gz
+
+Upstream credits include the Stockfish contributors, Nathan Rugg, Chess.com,
+and Chris Bao (sscg13) for the network.

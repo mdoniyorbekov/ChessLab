@@ -1,3 +1,4 @@
+import { setupAnalysis } from '/analysis.js?v=1';
 import { Chess } from '/assets/chess.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1012,7 +1013,8 @@ async function showStatistics() {
   }
 }
 $('stats-period').addEventListener('change',() => { if (state.statistics) renderStatistics(state.statistics); });
-const appPages = {home:'Home',practice:'Solve puzzles',progress:'My progress',statistics:'Statistics',settings:'Settings'};
+const analysis = setupAnalysis({pieceGraphic, settings:() => settings, floatPiece, placeFloating});
+const appPages = {analysis:'Analysis',home:'Home',practice:'Solve puzzles',progress:'My progress',statistics:'Statistics',settings:'Settings'};
 function route() {
   const hash = location.hash.slice(1);
   const target = Object.hasOwn(appPages,hash) ? hash :
@@ -1027,7 +1029,7 @@ function route() {
     if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   }
   document.title = target === 'home' ? 'ChessPuzzleDB | Chess Puzzle Training' : appPages[target] + ' | ChessPuzzleDB';
-  if (changed) window.scrollTo(0,0);
+  if (changed) { window.scrollTo(0,0); analysis.activate(target === 'analysis'); }
   if (target === 'progress') void showProgress();
   if (target === 'statistics') void showStatistics();
   if (target === 'practice' && state.meta && !state.puzzle && !state.busy) {

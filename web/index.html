@@ -9,8 +9,8 @@
   <link rel="canonical" href="https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/">
   <link rel="icon" href="/assets/bN.png">
   <link rel="stylesheet" href="/assets/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="/style.css?v=app-menu">
-  <script type="module" src="/app.js?v=app-menu"></script>
+  <link rel="stylesheet" href="/style.css?v=analysis1">
+  <script type="module" src="/app.js?v=analysis1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -23,6 +23,7 @@
       <nav aria-label="Main navigation">
         <a class="nav-item" data-nav="home" href="#home"><i data-icon="menu"></i>Home</a>
         <a class="nav-item" data-nav="practice" href="#practice"><i data-icon="puzzle"></i>Solve puzzles</a>
+        <a class="nav-item" data-nav="analysis" href="#analysis"><i data-icon="board"></i>Analysis</a>
         <a class="nav-item" data-nav="progress" href="#progress"><i data-icon="chart"></i>My progress</a>
         <a class="nav-item" data-nav="statistics" href="#statistics"><i data-icon="stats"></i>Statistics</a>
         <a class="nav-item" data-nav="settings" href="#settings"><i data-icon="gear"></i>Settings</a>
@@ -46,10 +47,35 @@
         </div>
       </section>
       <div class="menu-grid">
+        <a class="menu-card panel" href="#analysis"><span class="menu-icon"><i data-icon="board"></i></span><h2>Analysis</h2><p>Play both sides or review a PGN with Stockfish.</p><i data-icon="arrow"></i></a>
         <a class="menu-card panel" href="#progress"><span class="menu-icon"><i data-icon="chart"></i></span><h2>My progress</h2><p>Review attempts, rating and XP.</p><i data-icon="arrow"></i></a>
         <a class="menu-card panel" href="#statistics"><span class="menu-icon"><i data-icon="stats"></i></span><h2>Statistics</h2><p>Explore accuracy, streaks and trends.</p><i data-icon="arrow"></i></a>
         <a class="menu-card panel" href="#settings"><span class="menu-icon"><i data-icon="gear"></i></span><h2>Settings</h2><p>Customize your board and account.</p><i data-icon="arrow"></i></a>
       </div>
+    </section>
+    <section id="analysis-view" class="app-view" aria-labelledby="analysis-title" hidden>
+      <div class="app-page-head"><h1 id="analysis-title">Analysis</h1><button class="text-button" id="analysis-flip"><i data-icon="flip"></i>Flip board</button></div>
+      <div class="analysis-layout">
+        <div class="analysis-left">
+          <div class="board-frame">
+            <div class="analysis-turn" id="analysis-turn" role="status"></div>
+            <div class="board-surface"><div class="rank-axis" id="analysis-ranks" aria-hidden="true"></div><div class="board" id="analysis-board" role="group" aria-label="Analysis board"></div><div class="file-axis" id="analysis-files" aria-hidden="true"></div></div>
+          </div>
+          <section class="panel analysis-panel" aria-labelledby="engine-title">
+            <div class="analysis-heading"><h2 id="engine-title">Engine lines</h2><div class="line-picker" role="group" aria-label="Number of engine lines"><button data-lines="0">0</button><button data-lines="1">1</button><button data-lines="2">2</button><button data-lines="3">3</button></div></div>
+            <small id="engine-status" role="status"></small><div id="analysis-meter" class="analysis-meter" hidden><span></span></div><ol id="engine-lines" aria-label="Ranked continuations"></ol>
+          </section>
+        </div>
+        <div class="analysis-side">
+          <section class="panel analysis-panel"><div class="analysis-heading"><h2>Game moves</h2><button class="text-button" id="analysis-new">New game</button></div>
+            <div id="analysis-history" aria-label="Move history"></div>
+            <div class="analysis-nav" role="group" aria-label="Navigate moves"><button id="analysis-first" aria-label="Starting position">|&#8249;</button><button id="analysis-prev" aria-label="Previous move">&#8249;</button><button id="analysis-next" aria-label="Next move">&#8250;</button><button id="analysis-last" aria-label="Last move">&#8250;|</button></div>
+            <label id="analysis-branches" hidden>Continuation<select id="analysis-branch"></select></label>
+          </section>
+          <form id="analysis-import" class="panel analysis-panel"><label for="analysis-pgn">Import PGN</label><textarea id="analysis-pgn" rows="5" placeholder="1. e4 e5 2. Nf3 Nc6" spellcheck="false" required></textarea><small role="status" id="analysis-message"></small><button class="secondary" type="submit">Load game</button></form>
+        </div>
+      </div>
+      <dialog id="analysis-promotion"><h2>Promote pawn</h2><div class="analysis-nav"><button data-promote="q">Queen</button><button data-promote="r">Rook</button><button data-promote="b">Bishop</button><button data-promote="n">Knight</button></div><button class="text-button" id="cancel-promotion">Cancel</button></dialog>
     </section>
     <section id="practice-view" aria-labelledby="practice-title" hidden>
       <div class="puzzle-toolbar">

@@ -1,0 +1,22 @@
+﻿This collection contains cropped and resized WebP adaptations of historical portraits sourced from Wikimedia Commons.
+
+Paul Morphy (morphy.webp)
+Photographer unknown. Public domain.
+https://commons.wikimedia.org/wiki/File:PaulCharlesMorphy.jpg
+
+Wilhelm Steinitz (steinitz.webp)
+Fritz Schumann. Public domain.
+https://commons.wikimedia.org/wiki/File:Steinitz,_William-4_-_DPLA_-_9eeab9ac335135c24b69ab7e36fc5354_(cropped).jpg
+
+Emanuel Lasker (lasker.webp)
+Bundesarchiv, Bild 102-00457 / CC-BY-SA 3.0 DE. Photographer unknown. Cropped and resized adaptation shared under the same license.
+https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_102-00457,_Emanuel_Lasker.jpg
+https://creativecommons.org/licenses/by-sa/3.0/de/
+
+José Raúl Capablanca (capablanca.webp)
+Keystone-France, photographer unknown. Public domain.
+https://commons.wikimedia.org/wiki/File:Jos%C3%A9_Ra%C3%BAl_Capablanca_1931.jpg
+
+Alexander Alekhine (alekhine.webp)
+George Grantham Bain Collection, Library of Congress. Public domain.
+https://commons.wikimedia.org/wiki/File:Alexandre_Alekhine_01.jpg

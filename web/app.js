@@ -1,10 +1,13 @@
-import { setupAnalysis } from '/analysis.js?v=1';
+import {setupRoom, moveCue} from '/assets/room.js';
+import {unlockAudio, playCue, stopCoach} from '/assets/audio.js';
+import { setupAnalysis } from '/analysis.js?v=room2';
 import { Chess } from '/assets/chess.js';
 
 const $ = (id) => document.getElementById(id);
 const files = 'abcdefgh';
 const names = {p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king'};
 const drawing = {
+  speaker:'<path d="M4 9v6h4l5 4V5L8 9zM16 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/>',
   menu:'<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>',
   stats:'<path d="M4 4v16h16M7 14l4-4 3 2 5-6m-4 0h4v4"/>',
   board:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/><path d="M4 4h7v7H4zm9 9h7v7h-7z" fill="currentColor" stroke="none"/>',
@@ -68,11 +71,11 @@ async function loadPlayer() {
   }
 }
 const defaults = {boardTheme:'grove', pieceStyle:'classic', coordinates:true, legalMoves:true,
-  lastMove:true, autoSolution:false, sound:false};
+  lastMove:true, autoSolution:false, sound:false, narration:false};
 const settingsDialog = $('settings-dialog');
 const controls = [...settingsDialog.querySelectorAll('[name]')];
 let settings = {...defaults};
-let audio;
+
 try {
   const stored = JSON.parse(localStorage.getItem('cau-chess-settings')) || {};
   for (const control of controls) {
@@ -100,7 +103,8 @@ function pieceGraphic(color, type) {
     return node;
   }
   const image = element('img');
-  image.src = '/assets/' + color + type.toUpperCase() + '.png';
+  const code = color + type.toUpperCase();
+  image.src = settings.pieceStyle === 'classic' ? '/assets/' + code + '.png' : '/assets/pieces/' + settings.pieceStyle + '/' + code + '.svg';
   image.alt = '';
   image.draggable = false;
   return image;
@@ -126,24 +130,8 @@ function saveSettings() {
   catch { /* Settings still apply until the page is closed. */ }
   refreshSettings();
 }
-function prepareAudio() {
-  if (!settings.sound || !window.AudioContext) return;
-  try {
-    audio ??= new AudioContext();
-    void audio.resume().catch(() => {});
-  } catch { /* Audio is optional. */ }
-}
-function playMoveSound(status) {
-  if (!settings.sound || audio?.state !== 'running') return;
-  const start = audio.currentTime;
-  const tone = audio.createOscillator();
-  const volume = audio.createGain();
-  tone.frequency.value = status === 'failed' ? 180 : status === 'solved' ? 620 : 380;
-  volume.gain.setValueAtTime(.08,start);
-  volume.gain.exponentialRampToValueAtTime(.001,start + .17);
-  tone.connect(volume).connect(audio.destination);
-  tone.start(start);
-  tone.stop(start + .17);
+function playMove(move) {
+  if (settings.sound) playCue(moveCue(move));
 }
 for (const button of document.querySelectorAll('[data-settings]')) {
   button.addEventListener('click',() => {
@@ -163,7 +151,8 @@ for (const button of document.querySelectorAll('[data-settings-panel]')) {
 for (const control of controls) {
   control.addEventListener('change',() => {
     settings[control.name] = control.type === 'checkbox' ? control.checked : control.value;
-    if (control.name === 'sound') prepareAudio();
+    if (control.name === 'sound' && control.checked) unlockAudio();
+    if (control.name === 'narration' && !control.checked) stopCoach();
     saveSettings();
   });
 }
@@ -326,7 +315,8 @@ function presentPuzzle(puzzle) {
   $('puzzle-title').textContent = (state.orientation === 'w' ? 'White' : 'Black') + ' to move';
   $('mobile-board-label').textContent = $('puzzle-title').textContent;
   $('turn-stone').className = 'turn-stone' + (state.orientation === 'b' ? ' black' : '');
-  $('status').textContent = 'Play the strongest move for ' + (state.orientation === 'w' ? 'White.' : 'Black.');
+  room.say('start');
+  $('status').textContent = '';
   if (state.user && !puzzle.rated) $('status').append(' Unrated practice.');
   else if (puzzle.rated && puzzle.hinted) $('status').append(' A hint was used for this puzzle.');
   $('move-section').hidden = true;
@@ -510,7 +500,7 @@ function moveBoard(move, dropPoint, duration) {
 }
 async function submitMove(move, dropPoint) {
   if (state.busy || state.status !== 'playing') return;
-  prepareAudio();
+  if (settings.sound) unlockAudio();
   setBusy(true);
   const uci = move.from + move.to + (move.promotion || '');
   const previous = {fen:state.position.fen(), lastSquares:state.lastSquares,
@@ -520,11 +510,13 @@ async function submitMove(move, dropPoint) {
     await moveBoard(move,dropPoint,dropPoint ? 75 : 135);
     const {response,error} = await result;
     if (error) throw error;
+    playMove(move);
     if (response.reply) {
       const reply = state.position.moves({verbose:true}).find(candidate => candidate.lan === response.reply);
       if (reply) {
         if (!reducedMotion.matches) await new Promise(resolve => window.setTimeout(resolve,65));
         await moveBoard(reply,null,155);
+        playMove(reply);
       }
     }
     state.position = new Chess(response.fen);
@@ -533,7 +525,7 @@ async function submitMove(move, dropPoint) {
     state.run = response.run || state.run;
     state.status = response.status === 'continue' ? 'playing' : response.status;
     $('practice-view').dataset.result = state.status;
-    playMoveSound(response.status);
+    room.move(move,response.status);
     state.moves.push(response.san || move.san);
     if (response.reply) state.moves.push(response.reply_san || response.reply);
     const latest = response.reply || response.last_move || uci;
@@ -541,7 +533,7 @@ async function submitMove(move, dropPoint) {
     drawLine('moves',state.moves);
     $('move-section').hidden = false;
     if (response.status === 'continue') {
-      $('status').textContent = 'Correct move. Find the next move in the line.';
+      $('status').textContent = '';
       $('mobile-board-label').textContent = 'Correct · Your move';
     }
     else {
@@ -556,7 +548,7 @@ async function submitMove(move, dropPoint) {
       $('puzzle-title').textContent = solved ? 'Puzzle solved' : 'Puzzle missed';
       $('mobile-board-label').textContent = $('puzzle-title').textContent;
       $('turn-stone').className = 'turn-stone ' + (solved ? 'solved' : 'failed');
-      $('status').textContent = solved ? 'You found the full continuation.' : 'That move ends the attempt.';
+      $('status').textContent = '';
       if (response.score) {
         const {delta, earned, rated, hinted, player} = response.score;
         const leveledUp = state.player && player.level > state.player.level;
@@ -613,7 +605,7 @@ function activateSquare(square) {
   if (!state.selected) return;
   const choices = state.position.moves({square:state.selected,verbose:true}).filter(move => move.to === square);
   if (choices.length) chooseMove(choices);
-  else { $('status').textContent = 'That piece cannot move to ' + square + '.'; }
+  else { room.say('illegal',square); }
 }
 $('board').addEventListener('click',event => {
   if (suppressClick) return;
@@ -669,7 +661,8 @@ async function requestHint() {
     const {square} = await api('hint',{run:state.run});
     state.hintSquare = square;
     state.usedHint = true;
-    $('status').textContent = 'Hint: move the highlighted piece on ' + square + '.';
+    room.say('hint',square);
+    $('status').textContent = '';
     drawBoard();
   } catch (error) { $('status').textContent = error.message; }
   finally { setBusy(false); }
@@ -841,7 +834,7 @@ function dateLabel(raw) {
   if (/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:\.\d+)?$/.test(date)) date = date.replace(' ','T') + 'Z';
   const parsed = new Date(date);
   if (Number.isNaN(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(parsed);
+  return new Intl.DateTimeFormat(document.documentElement.lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(parsed);
 }
 async function showProgress() {
   const version = ++state.progressRequest;
@@ -896,7 +889,7 @@ function chartDays(data) {
   });
 }
 function chartDate(day) {
-  return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(day.day));
+  return new Intl.DateTimeFormat(document.documentElement.lang,{month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(day.day));
 }
 function drawRating(canvas,days) {
   const context = canvas.getContext('2d');
@@ -1013,7 +1006,8 @@ async function showStatistics() {
   }
 }
 $('stats-period').addEventListener('change',() => { if (state.statistics) renderStatistics(state.statistics); });
-const analysis = setupAnalysis({pieceGraphic, settings:() => settings, floatPiece, placeFloating});
+const room = setupRoom(() => settings);
+const analysis = setupAnalysis({pieceGraphic, playMove, playResignation:() => { if (settings.sound) playCue('resign'); }, settings:() => settings, floatPiece, placeFloating});
 const appPages = {analysis:'Analysis',home:'Home',practice:'Solve puzzles',progress:'My progress',statistics:'Statistics',settings:'Settings'};
 function route() {
   const hash = location.hash.slice(1);
@@ -1029,7 +1023,7 @@ function route() {
     if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   }
   document.title = target === 'home' ? 'ChessPuzzleDB | Chess Puzzle Training' : appPages[target] + ' | ChessPuzzleDB';
-  if (changed) { window.scrollTo(0,0); analysis.activate(target === 'analysis'); }
+  if (changed) { stopCoach(); window.scrollTo(0,0); analysis.activate(target === 'analysis'); }
   if (target === 'progress') void showProgress();
   if (target === 'statistics') void showStatistics();
   if (target === 'practice' && state.meta && !state.puzzle && !state.busy) {
@@ -1038,6 +1032,10 @@ function route() {
   }
 }
 window.addEventListener('hashchange',route);
+window.addEventListener('localechange',() => {
+  if (state.view === 'statistics' && state.statistics) renderStatistics(state.statistics);
+  if (state.view === 'progress') void showProgress();
+});
 async function start() {
   setBusy(true);
   try {

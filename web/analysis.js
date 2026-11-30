@@ -21,7 +21,7 @@ function notation(move) {
   return move.before.split(' ')[5] + (move.color === 'w' ? '. ' : '... ') + move.san;
 }
 
-export function setupAnalysis({pieceGraphic, settings, floatPiece, placeFloating}) {
+export function setupAnalysis({pieceGraphic, playMove, playResignation, settings, floatPiece, placeFloating}) {
   const board = $('analysis-board');
   let game = new Chess();
   let root = position(game.fen()), current = root;
@@ -135,18 +135,24 @@ export function setupAnalysis({pieceGraphic, settings, floatPiece, placeFloating
     search();
   }
   function visit(node) {
+    const previous = current;
     // Replay the path so repetition and other history-sensitive rules remain accurate.
     const path = [];
     for (let n = node; n.parent; n = n.parent) path.push(n);
     game = new Chess(root.fen);
     for (const n of path.reverse()) game.move(n.move.lan);
     current = node;
+    const advanced = current !== previous && (previous === root || path.includes(previous));
+    if (advanced && current.move) {
+      if (current.resigned) playResignation(); else playMove(current.move);
+    }
     selected = null;
     render();
   }
   function play(from, to, choice) {
     const move = game.move({from,to,promotion:choice});
     current = appendMove(current,move);
+    playMove(move);
     selected = null;
     render();
   }
@@ -236,6 +242,8 @@ export function setupAnalysis({pieceGraphic, settings, floatPiece, placeFloating
       const start = position(moves[0]?.before || imported.fen());
       let end = start;
       for (const move of moves) end = appendMove(end,move);
+      const headers = imported.getHeaders();
+      end.resigned = /resign|abandon/i.test(headers.Termination || '');
       root = start;
       visit(root);
       $('analysis-message').textContent = 'Game loaded. Step through the moves to analyze each position.';

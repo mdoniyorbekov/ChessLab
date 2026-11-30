@@ -10,3 +10,9 @@ See the corresponding license files in this directory.
 
 Studio pieces and the new interface icons were drawn for ChessPuzzleDB.
 The walnut board texture was generated for this project with OpenAI ImageGen.
+
+Source Sans 3, Adobe. SIL Open Font License 1.1, see source-sans-license.txt.
+https://github.com/adobe-fonts/source-sans
+Flag artwork from flag-icons. MIT license, see flags/LICENSE.txt.
+https://github.com/lipis/flag-icons
+Portrait and additional chess piece credits are in coaches/CREDITS.txt and pieces/CREDITS.txt.

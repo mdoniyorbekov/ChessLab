@@ -9,8 +9,8 @@
   <link rel="canonical" href="https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/">
   <link rel="icon" href="/assets/bN.png">
   <link rel="stylesheet" href="/assets/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="/style.css?v=analysis1">
-  <script type="module" src="/app.js?v=analysis1"></script>
+  <link rel="stylesheet" href="/style.css?v=club2">
+  <script type="module" src="/app.js?v=club2"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -20,7 +20,8 @@
         <span class="brand-icon" aria-hidden="true"><img src="/assets/wN.png" alt=""></span>
         <strong>ChessPuzzleDB</strong>
       </a>
-      <nav aria-label="Main navigation">
+      <button id="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="main-nav"><i data-icon="menu"></i></button>
+      <nav id="main-nav" aria-label="Main navigation">
         <a class="nav-item" data-nav="home" href="#home"><i data-icon="menu"></i>Home</a>
         <a class="nav-item" data-nav="practice" href="#practice"><i data-icon="puzzle"></i>Solve puzzles</a>
         <a class="nav-item" data-nav="analysis" href="#analysis"><i data-icon="board"></i>Analysis</a>
@@ -28,29 +29,16 @@
         <a class="nav-item" data-nav="statistics" href="#statistics"><i data-icon="stats"></i>Statistics</a>
         <a class="nav-item" data-nav="settings" href="#settings"><i data-icon="gear"></i>Settings</a>
       </nav>
+      <div class="header-tools"><details class="language-menu"><summary aria-label="Language"><img id="active-flag" src="/assets/flags/en.svg" alt=""><b id="active-lang">EN</b><i data-icon="chevron"></i></summary><div class="language-options"><button type="button" data-language="en" aria-label="English" lang="en"><img src="/assets/flags/en.svg" alt="">EN</button><button type="button" data-language="uz" aria-label="O&#699;zbekcha" lang="uz"><img src="/assets/flags/uz.svg" alt="">UZ</button><button type="button" data-language="ru" aria-label="&#1056;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;" lang="ru"><img src="/assets/flags/ru.svg" alt="">RU</button></div></details><button type="button" id="theme-switch" aria-label="Dark mode"><span aria-hidden="true"></span></button></div>
       <button type="button" id="account-button" class="account-button"><i data-icon="user"></i><span>Sign in</span></button>
     </div>
   </header>
   <main id="main" class="wrap" tabindex="-1">
     <section id="home-view" class="app-view" aria-labelledby="home-title">
-      <div class="app-page-head"><h1 id="home-title">Main menu</h1></div>
-      <section class="launch-panel" aria-labelledby="launch-title">
-        <div class="launch-content">
-          <h2 id="launch-title">Solve puzzles</h2>
-          <p>Find the best move in rated puzzles or practice a tactic of your choice.</p>
-          <a class="primary" href="#practice"><span id="launch-label">Start solving</span><i data-icon="arrow"></i></a>
-        </div>
-        <div class="menu-board" aria-hidden="true">
-          <span class="menu-light"><img src="/assets/bK.png" alt=""></span><span></span><span class="menu-light"><img src="/assets/bR.png" alt=""></span>
-          <span></span><span class="menu-light"><img src="/assets/wN.png" alt=""></span><span></span>
-          <span class="menu-light"><img src="/assets/wP.png" alt=""></span><span></span><span class="menu-light"><img src="/assets/wK.png" alt=""></span>
-        </div>
-      </section>
-      <div class="menu-grid">
-        <a class="menu-card panel" href="#analysis"><span class="menu-icon"><i data-icon="board"></i></span><h2>Analysis</h2><p>Play both sides or review a PGN with Stockfish.</p><i data-icon="arrow"></i></a>
-        <a class="menu-card panel" href="#progress"><span class="menu-icon"><i data-icon="chart"></i></span><h2>My progress</h2><p>Review attempts, rating and XP.</p><i data-icon="arrow"></i></a>
-        <a class="menu-card panel" href="#statistics"><span class="menu-icon"><i data-icon="stats"></i></span><h2>Statistics</h2><p>Explore accuracy, streaks and trends.</p><i data-icon="arrow"></i></a>
-        <a class="menu-card panel" href="#settings"><span class="menu-icon"><i data-icon="gear"></i></span><h2>Settings</h2><p>Customize your board and account.</p><i data-icon="arrow"></i></a>
+      <div class="app-page-head"><h1 id="home-title">Training room</h1></div>
+      <div class="room-actions">
+        <a class="room-play" href="#practice"><div class="room-board" aria-hidden="true"><img src="/assets/wN.png" alt=""><img src="/assets/bP.png" alt=""><img src="/assets/wP.png" alt=""></div><div class="room-caption"><h2>Solve puzzles</h2><span class="room-cta"><span id="launch-label">Start solving</span><i data-icon="arrow"></i></span></div></a>
+        <a class="room-analysis" href="#analysis"><span class="room-symbol"><i data-icon="board"></i></span><h2>Analysis</h2><i data-icon="arrow"></i></a>
       </div>
     </section>
     <section id="analysis-view" class="app-view" aria-labelledby="analysis-title" hidden>
@@ -118,6 +106,7 @@
               <button type="button" id="guest-rating" class="text-button"><i data-icon="chart"></i>Sign in to earn rating and XP</button>
             </div>
             <div class="turn-title"><span class="turn-stone" id="turn-stone" aria-hidden="true"></span><h2 id="puzzle-title">Loading puzzle</h2></div>
+            <div class="coach-line"><img id="coach-face" src="/assets/coaches/morphy.webp" alt=""><div class="coach-bubble"><div class="coach-by"><b id="coach-name" translate="no">Paul Morphy</b><button id="coach-listen" aria-label="Listen" title="Listen"><i data-icon="speaker"></i></button></div><p id="coach-text" translate="no" aria-live="polite"></p><small id="voice-message" role="status" hidden></small></div></div>
             <p id="status" class="status-text" aria-live="polite">Opening the training board…</p>
             <div id="move-section" class="move-section" hidden><span class="field-label">Your line</span><div id="moves" class="move-line"></div></div>
             <div id="solution-section" class="move-section" hidden><span class="field-label">Solution</span><div id="solution" class="move-line"></div></div>
@@ -151,6 +140,7 @@
     </section>
     <section id="settings-view" class="app-view" aria-labelledby="settings-page-title" hidden>
       <div class="app-page-head"><h1 id="settings-page-title">Settings</h1></div>
+      <section class="panel settings-card display-card"><h2>Display</h2><div class="display-row"><span>Language</span><div class="language-options"><button type="button" data-language="en" aria-label="English" lang="en"><img src="/assets/flags/en.svg" alt="">EN</button><button type="button" data-language="uz" aria-label="O&#699;zbekcha" lang="uz"><img src="/assets/flags/uz.svg" alt="">UZ</button><button type="button" data-language="ru" aria-label="&#1056;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;" lang="ru"><img src="/assets/flags/ru.svg" alt="">RU</button></div></div><div class="display-row"><label for="theme-choice">Appearance</label><select id="theme-choice"><option value="dark">Dark</option><option value="light">Light</option></select></div></section>
       <section class="panel settings-card" aria-labelledby="preferences-title">
         <h2 id="preferences-title">Puzzle preferences</h2>
         <div class="preference-actions">
@@ -182,6 +172,7 @@
           </form>
         </div>
       </section>
+      <details class="art-credits"><summary>Artwork credits</summary><a href="/assets/coaches/CREDITS.txt" target="_blank" rel="noopener">Coach portraits</a><a href="/assets/pieces/CREDITS.txt" target="_blank" rel="noopener">Chess pieces</a></details>
     </section>
   </main>
   <dialog id="filter-dialog" aria-labelledby="filter-title">
@@ -223,16 +214,16 @@
     <div id="board-settings" class="board-settings">
       <div id="settings-preview" class="settings-preview" aria-hidden="true"></div>
       <div class="settings-fields">
-        <label>Board theme<select name="boardTheme"><option value="grove">Grove</option><option value="slate">Slate</option><option value="walnut">Walnut</option><option value="sand">Sandstone</option></select></label>
-        <label>Piece style<select name="pieceStyle"><option value="classic">Classic</option><option value="studio">Studio</option></select></label>
+        <label>Board theme<select name="boardTheme"><option value="grove">Grove</option><option value="slate">Slate</option><option value="walnut">Walnut</option><option value="sand">Sandstone</option><option value="lake">Lake</option><option value="clay">Terracotta</option><option value="plum">Plum</option><option value="mint">Mint</option></select></label>
+        <label>Piece style<select name="pieceStyle"><option value="classic">Classic</option><option value="studio">Studio</option><option value="chessnut">Chessnut</option><option value="fantasy">Fantasy</option><option value="spatial">Spatial</option><option value="celtic">Celtic</option><option value="rhosgfx">Pixel</option></select></label>
         <label class="settings-toggle"><span>Board coordinates</span><input type="checkbox" name="coordinates"></label>
       </div>
     </div>
-    <div id="training-settings" class="settings-fields" hidden>
-      <label class="settings-toggle"><span>Legal move indicators<small>Mark available squares when you select a piece.</small></span><input type="checkbox" name="legalMoves"></label>
-      <label class="settings-toggle"><span>Last move highlight<small>Mark the previous move on the board.</small></span><input type="checkbox" name="lastMove"></label>
-      <label class="settings-toggle"><span>Reveal solution after a miss<small>Show the correct line at the end of a failed attempt.</small></span><input type="checkbox" name="autoSolution"></label>
-      <label class="settings-toggle"><span>Move sounds<small>Play a short sound after a move.</small></span><input type="checkbox" name="sound"></label>
+    <div id="training-settings" class="settings-fields" hidden><fieldset class="coach-choices"><legend>Coach</legend><button class="coach-option" type="button" data-coach="morphy" aria-label="Paul Morphy" title="Paul Morphy"><img src="/assets/coaches/morphy.webp" alt=""><span translate="no">Morphy</span></button><button class="coach-option" type="button" data-coach="steinitz" aria-label="Wilhelm Steinitz" title="Wilhelm Steinitz"><img src="/assets/coaches/steinitz.webp" alt=""><span translate="no">Steinitz</span></button><button class="coach-option" type="button" data-coach="lasker" aria-label="Emanuel Lasker" title="Emanuel Lasker"><img src="/assets/coaches/lasker.webp" alt=""><span translate="no">Lasker</span></button><button class="coach-option" type="button" data-coach="capablanca" aria-label="Jos&#233; Ra&#250;l Capablanca" title="Jos&#233; Ra&#250;l Capablanca"><img src="/assets/coaches/capablanca.webp" alt=""><span translate="no">Capablanca</span></button><button class="coach-option" type="button" data-coach="alekhine" aria-label="Alexander Alekhine" title="Alexander Alekhine"><img src="/assets/coaches/alekhine.webp" alt=""><span translate="no">Alekhine</span></button></fieldset><label class="settings-toggle"><span>Automatic narration</span><input type="checkbox" name="narration"></label>
+      <label class="settings-toggle"><span>Legal move indicators</span><input type="checkbox" name="legalMoves"></label>
+      <label class="settings-toggle"><span>Last move highlight</span><input type="checkbox" name="lastMove"></label>
+      <label class="settings-toggle"><span>Reveal solution after a miss</span><input type="checkbox" name="autoSolution"></label>
+      <label class="settings-toggle"><span>Sound effects</span><input type="checkbox" name="sound"></label><div class="sound-demo"><select id="sound-preview" aria-label="Sound preview"><option value="move">Move</option><option value="capture">Capture</option><option value="check">Check</option><option value="mate">Checkmate</option><option value="resign">Resignation</option></select><button id="test-sound" class="secondary" type="button">Listen</button></div>
     </div>
     <div class="settings-footer"><button type="button" id="reset-settings" class="text-button">Restore defaults</button><button type="button" class="primary" data-close="settings-dialog">Done</button></div>
   </dialog>

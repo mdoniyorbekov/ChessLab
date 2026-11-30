@@ -1,0 +1,6 @@
+Unmodified SVG files from https://github.com/lichess-org/lila/tree/2e4e29564e5afb05babf7b2259d9ce6cbdb25528/public/piece
+Upstream attribution: https://github.com/lichess-org/lila/blob/2e4e29564e5afb05babf7b2259d9ce6cbdb25528/COPYING.md
+
+Chessnut: Alexis Luengas. Apache License 2.0 (Apache-2.0.txt).
+Fantasy, Spatial, Celtic: Maurizio Monge. MIT License (MIT.txt).
+RhosGFX: RhosGFX. CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/

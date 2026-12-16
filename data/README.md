@@ -4,7 +4,7 @@ The fixed training set contains 3,800 distinct puzzles. Each of the 19 rating ba
 
 ## Reproduce the sample
 
-From the application directory, run `python sample_puzzles.py` with `python-chess` installed. The command reads the included `data/lichess-prefix.csv.gz`, validates every selected setup and solution move and writes `data/puzzles.csv`. To compare the output separately, supply `--output replay.csv`.
+From the project folder, run `python server/sample_puzzles.py` with `python-chess` installed. The command reads the included `data/lichess-prefix.csv.gz`, validates every selected setup and solution move and writes `data/puzzles.csv`. To compare the output separately, supply `--output replay.csv`.
 
 The candidate snapshot consists of the first 32,768 source records and their header, in export order. Within each rating band, the sampler sorts eligible puzzle IDs by the SHA-256 hash of the UTF-8 string `cau-tactics-fall-2026:<PuzzleId>`. It takes the first 200 unique legal positions. This makes the selection independent of changes to Python's random-number generator.
 
@@ -16,7 +16,7 @@ The candidate snapshot consists of the first 32,768 source records and their hea
 
 The upstream export was retrieved on November 29, 2026 (Tashkent). The server reported the ETag `"6ae6f0f4-12766d85"`. The first 4,194,304 compressed bytes had SHA-256 `e748d691d90d1466d155f63c3ceff97118c3a81e42a1a6b6419debf8fcb02062`. The publisher periodically replaces the file at the [export URL](https://database.lichess.org/lichess_db_puzzle.csv.zst).
 
-To build a new snapshot from an upstream archive, install the optional `zstandard` package and run `python sample_puzzles.py --freeze path/to/lichess_db_puzzle.csv.zst`. This replaces the candidate snapshot and generated training CSV.
+To build a new snapshot from an upstream archive, install the optional `zstandard` package and run `python server/sample_puzzles.py --freeze path/to/lichess_db_puzzle.csv.zst`. This replaces the candidate snapshot and generated training CSV.
 
 ## Import semantics
 

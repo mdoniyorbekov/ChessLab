@@ -1,0 +1,20 @@
+// Cloudflare Workers deployment for Chess Lab. Build first: npm run build:worker
+{
+  "name": "chesslab",
+  "main": "build/worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    // Static files are served directly; anything else (/api/*, /admin) runs the Worker.
+    "directory": "build/site",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "chess-lab",
+      // Paste the id printed by: npx wrangler d1 create chess-lab
+      "database_id": "95a362a6-c4ec-4ffa-ad80-6b9e2b1e7053"
+    }
+  ]
+}

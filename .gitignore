@@ -1,5 +1,4 @@
 node_modules/
-dist/
 .env
 .env.*
 !.env.example
@@ -8,5 +7,6 @@ __pycache__/
 *.pyc
 .venv/
 *.log
-.local/
-
+build/
+.private/
+.wrangler/

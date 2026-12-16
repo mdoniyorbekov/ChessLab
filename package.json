@@ -1,10 +1,12 @@
 {
-  "name": "chesspuzzledb",
+  "name": "chess-lab",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node hosted/build.mjs",
-    "db:generate": "drizzle-kit generate"
+    "build": "node cloudflare/build-worker.mjs",
+    "test": "npm run build && node cloudflare/test.mjs",
+    "deploy": "npm run build && npx wrangler deploy",
+    "db:generate": "drizzle-kit generate --config cloudflare/drizzle.config.ts"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",

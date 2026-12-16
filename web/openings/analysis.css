@@ -1,0 +1,191 @@
+#analysisTools {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+#analysisTools .studycard {
+  min-width: 0;
+}
+#pvPanel {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.pvHead,
+.pgnActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.pvHead h3,
+.pgnForm label {
+  font: 650 18px var(--font);
+  letter-spacing: -0.025em;
+}
+.lineCount {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+.lineCount button {
+  border-radius: 5px;
+  min-width: 31px;
+  padding: 3px 7px;
+  font-weight: 650;
+}
+.lineCount [aria-pressed="true"] {
+  background: var(--green);
+  color: var(--paper);
+}
+#analysisLines {
+  font-size: 14px;
+  color: var(--muted);
+}
+#analysisLines:not(:empty) {
+  margin-top: 9px;
+}
+.pvLine {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 57px minmax(0, 1fr) 37px;
+  gap: 10px;
+  text-align: left;
+  padding: 7px 0;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.pvLine:first-child {
+  border: 0;
+}
+.pvText {
+  font: 560 14px/1.45 var(--font);
+  overflow-wrap: anywhere;
+}
+.scoreBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 47px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font:
+    700 13px/1.2 Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #889084;
+}
+.whiteScore {
+  background: #fff;
+  color: #111;
+}
+.blackScore {
+  background: #151815;
+  color: #fff;
+}
+.lineBar {
+  background: #171a18;
+  border: 1px solid #839184;
+  border-radius: 3px;
+  height: 6px;
+  overflow: hidden;
+}
+.lineBar b {
+  background: white;
+  height: 100%;
+  display: block;
+}
+#analysisTitle {
+  font-size: 25px;
+  margin-bottom: 15px;
+}
+.analysisMoves {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 5px;
+  max-height: 290px;
+  overflow: auto;
+}
+.analysisMoves button,
+#analysisBranches button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 8px;
+  background: var(--soft);
+  font-weight: 600;
+}
+.analysisMoves small {
+  color: var(--muted);
+}
+.analysisMoves [aria-current="step"],
+#analysisBranches [aria-pressed="true"] {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.analysisMoves .scoreBadge {
+  font-size: 10px;
+  min-width: 33px;
+  padding: 2px;
+}
+#analysisBranches:not(:empty) {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13px;
+}
+.pgnForm label {
+  display: block;
+  margin-bottom: 9px;
+}
+.pgnForm textarea {
+  resize: vertical;
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  max-height: 50vh;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font:
+    14px/1.5 Consolas,
+    monospace;
+  color: var(--ink);
+  background: var(--paper);
+}
+.pgnForm textarea:focus-visible {
+  outline: 2px solid var(--green);
+}
+.pgnForm textarea[aria-invalid="true"] {
+  border-color: #b45042;
+}
+.pgnActions {
+  justify-content: start;
+  margin-top: 10px;
+}
+#pgnStatus:not(:empty) {
+  margin-top: 9px;
+  font-size: 14px;
+}
+@media (max-width: 540px) {
+  .lineCount button {
+    min-width: 28px;
+  }
+  .pvLine {
+    grid-template-columns: 50px minmax(0, 1fr) 24px;
+    gap: 7px;
+  }
+  .pgnForm textarea {
+    min-height: 90px;
+  }
+}

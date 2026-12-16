@@ -27,16 +27,10 @@ export function setupRoom(settings) {
   const buttons = [...document.querySelectorAll('[data-coach]')];
   let coach = buttons.find(b => b.dataset.coach === saved('coach')) || buttons[0];
   let feedback = {key:'start', value:''};
-  let theme = saved('room-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-  function setTheme(value) {
-    theme = value;
-    document.documentElement.dataset.appearance = theme;
-    byId('theme-choice').value = theme;
-    byId('theme-switch').setAttribute('aria-pressed',String(theme === 'dark'));
-    byId('theme-switch').setAttribute('title',translate('Appearance'));
-    document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f6f5f0' : '#1a2022';
-    save('room-theme',theme);
-  }
+  // Theme and language belong to the shared Chess Lab shell (web/shell.js).
+  const lab = window.ChessLab;
+  window.ChessLabTranslate = value => translate(value, lab.lang);
+  function showTheme() { byId('theme-choice').value = lab.theme; }
   function message() {
     return phrases[feedback.key][{en:0,uz:1,ru:2}[getLocale()] ?? 0].replace('@',feedback.value);
   }
@@ -59,28 +53,17 @@ export function setupRoom(settings) {
   for (const b of buttons) b.onclick = () => { coach = b; save('coach',b.dataset.coach); stopCoach(); updateCoach(); };
   function sync() {
     const lang = getLocale();
-    byId('active-flag').src = '/assets/flags/' + lang + '.svg';
-    byId('active-lang').textContent = lang.toUpperCase();
     for (const b of document.querySelectorAll('[data-language]')) b.setAttribute('aria-pressed',String(b.dataset.language === lang));
-    stopCoach(); updateCoach(); setTheme(theme);
+    stopCoach(); updateCoach(); showTheme();
   }
-  const menu = document.querySelector('.language-menu');
-  for (const b of document.querySelectorAll('[data-language]')) b.onclick = () => {
-    setLocale(b.dataset.language); menu.open = false;
-  };
-  document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.open = false; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.open = false; closeNav(); } });
-  function closeNav() { byId('menu-toggle').setAttribute('aria-expanded','false'); }
-  byId('menu-toggle').onclick = e => {
-    const b = e.currentTarget;
-    b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded') !== 'true'));
-  };
-  byId('main-nav').addEventListener('click', closeNav);
-  byId('theme-choice').onchange = e => setTheme(e.target.value);
-  byId('theme-switch').onclick = () => setTheme(theme === 'light' ? 'dark' : 'light');
+  for (const b of document.querySelectorAll('[data-language]')) b.onclick = () => lab.setLanguage(b.dataset.language);
+  window.addEventListener('chesslab:language', e => { if (e.detail.lang !== getLocale()) setLocale(e.detail.lang); });
+  window.addEventListener('chesslab:theme', showTheme);
+  byId('theme-choice').onchange = e => lab.setTheme(e.target.value);
   byId('test-sound').onclick = () => playCue(byId('sound-preview').value);
   byId('coach-listen').onclick = listen;
   window.addEventListener('localechange',sync);
+  if (lab.lang !== getLocale()) setLocale(lab.lang);
   sync();
   return {
     say(key,value='') {

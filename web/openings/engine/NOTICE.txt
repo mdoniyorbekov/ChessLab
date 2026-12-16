@@ -1,0 +1,14 @@
+﻿Stockfish 19 lite single-threaded, Stockfish.js v19.0.1
+Copyright Stockfish developers and Stockfish.js contributors.
+License: GNU General Public License version 3. See COPYING.txt.
+
+This directory distributes unmodified release assets from
+https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.1
+Corresponding source and build instructions for this exact release:
+https://github.com/nmrugg/stockfish.js/tree/v19.0.1
+Download the corresponding source archive:
+https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.1.tar.gz
+
+Evaluation shows the final score of a 250 ms UCI search, in pawns from
+White's point of view. M means forced mate in the displayed number
+of moves. The visual bar scales the evaluation nonlinearly.

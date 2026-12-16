@@ -345,6 +345,76 @@ Under promotion|Piyodani farzindan boshqa donaga almashtirish|Слабое пр�
 Very long|Juda uzun variant|Очень длинный вариант
 X ray attack|Rentgen hujumi|Рентген
 Zugzwang|Har bir yurish vaziyatni yomonlashtiradi|Цугцванг
+Chess Lab | Tactics and opening training|Chess Lab | Taktika va debyut mashqlari|Chess Lab | Тактика и дебюты
+Chess Lab: solve rated tactics puzzles, explore and practise chess openings, and track your progress in one place.|Chess Lab: reytingli taktik masalalarni yeching, debyutlarni o‘rganing va natijalaringizni bir joyda kuzating.|Chess Lab: решайте рейтинговые задачи, изучайте дебюты и следите за прогрессом в одном месте.
+Chess training lab|Shaxmat mashg‘ulotlari laboratoriyasi|Шахматная лаборатория
+Sharpen your tactics. Understand your openings.|Taktikani charxlang. Debyutlarni tushuning.|Оттачивайте тактику. Понимайте дебюты.
+Solve rated puzzles from a balanced Lichess sample, then learn the plans behind the openings you play. One account keeps both trainers in step.|Lichess’dan muvozanatli tanlangan reytingli masalalarni yeching, so‘ng o‘ynaydigan debyutlaringiz rejalarini o‘rganing. Bitta hisob ikkala trenajyorni birlashtiradi.|Решайте рейтинговые задачи из сбалансированной выборки Lichess, затем изучайте идеи ваших дебютов. Один аккаунт объединяет оба тренажёра.
+Guided opening practice|Debyutlar bo‘yicha yo‘naltirilgan mashq|Тренировка дебютов с подсказками
+Tactics trainer|Taktika trenajyori|Тренажёр тактики
+Rated puzzles adapt to your level. Practise a rating band or theme, use a hint when stuck and review the full solution.|Reytingli masalalar darajangizga moslashadi. Reyting oralig‘i yoki mavzuni tanlang, qiynalsangiz maslahat oling va to‘liq yechimni ko‘ring.|Рейтинговые задачи подстраиваются под ваш уровень. Выбирайте диапазон рейтинга или тему, берите подсказку и смотрите полное решение.
+puzzles|ta masala|задач
+rating bands|ta reyting oralig‘i|диапазонов рейтинга
+themes|ta mavzu|тем
+Opening explorer|Debyut tadqiqotchisi|Исследователь дебютов
+Explore openings|Debyutlarni o‘rganing|Изучайте дебюты
+Play moves to see the opening name, book continuations and engine evaluation. Then practise a line as White or Black.|Yurish qiling va debyut nomi, nazariy davomlar hamda dvigatel bahosini ko‘ring. So‘ng variantni oq yoki qora bilan mashq qiling.|Делайте ходы, чтобы увидеть название дебюта, книжные продолжения и оценку движка. Затем тренируйте вариант за белых или чёрных.
+named lines|ta nomlangan variant|именованных вариантов
+practice lines|ta mashq varianti|учебных вариантов
+families|ta oila|семейств
+Open the explorer|Tadqiqotchini ochish|Открыть исследователь
+Analysis board|Tahlil taxtasi|Доска анализа
+Import a PGN and check it with Stockfish|PGN yuklang va Stockfish bilan tekshiring|Загрузите PGN и проверьте его со Stockfish
+Opening library|Debyutlar kutubxonasi|Библиотека дебютов
+Search lines by name, ECO code or moves|Variantlarni nomi, ECO kodi yoki yurishlari bo‘yicha qidiring|Ищите варианты по названию, коду ECO или ходам
+Solve rate, streaks and rating trend|Yechish darajasi, seriyalar va reyting dinamikasi|Процент решений, серии и динамика рейтинга
+About this project|Loyiha haqida|О проекте
+Chess Lab combines two course projects in one application.|Chess Lab ikki kurs loyihasini bitta ilovada birlashtiradi.|Chess Lab объединяет два курсовых проекта в одном приложении.
+Database Systems: ChessPuzzleDB|Ma’lumotlar bazasi tizimlari: ChessPuzzleDB|Системы баз данных: ChessPuzzleDB
+A normalized PostgreSQL schema for users, puzzles, ordered solution moves, themes and attempts, with server-checked solutions, accuracy reports and an administrator library.|Foydalanuvchilar, masalalar, tartiblangan yechim yurishlari, mavzular va urinishlar uchun normallashtirilgan PostgreSQL sxemasi: yechimlar serverda tekshiriladi, aniqlik hisobotlari va administrator kutubxonasi mavjud.|Нормализованная схема PostgreSQL для пользователей, задач, упорядоченных ходов решения, тем и попыток: решения проверяются на сервере, есть отчёты о точности и библиотека администратора.
+Puzzle administration|Masalalarni boshqarish|Управление задачами
+Data Structures and Algorithms: Opening Explorer|Ma’lumotlar tuzilmalari va algoritmlar: Opening Explorer|Структуры данных и алгоритмы: Opening Explorer
+A C++ character trie for prefix search, hash tables for position recognition and a linked stack for undo, measured against a linear scan.|Prefiks qidiruvi uchun C++ belgi daraxti (trie), pozitsiyani aniqlash uchun xesh-jadvallar va yurishni qaytarish uchun bog‘langan stek; chiziqli qidiruv bilan solishtirilgan.|Символьное префиксное дерево (trie) на C++ для поиска по префиксу, хеш-таблицы для распознавания позиций и связный стек для отмены ходов в сравнении с линейным поиском.
+DSA report|DSA hisoboti|Отчёт по DSA
+Data and credits|Ma’lumotlar va mualliflar|Данные и авторы
+Opening data and libraries|Debyut ma’lumotlari va kutubxonalar|Данные дебютов и библиотеки
+Tactics|Taktika|Тактика
+Review|Tahlil va natijalar|Обзор
+Preferences|Afzalliklar|Предпочтения
+Language and appearance apply to the whole app.|Til va ko‘rinish butun ilovaga qo‘llanadi.|Язык и оформление применяются ко всему приложению.
+Board colours and piece sets are shared by the puzzle board and the opening explorer.|Taxta ranglari va donalar to‘plami masalalar taxtasi hamda debyut tadqiqotchisi uchun umumiy.|Цвета доски и наборы фигур общие для задач и исследователя дебютов.
+Puzzle feedback|Masala bo‘yicha fikr-mulohaza|Обратная связь в задачах
+Opening coach & audio|Debyut murabbiyi va ovoz|Тренер дебютов и звук
+Opening lessons|Debyut darslari|Уроки дебютов
+Openings|Debyutlar|Дебюты
+Opening XP|Debyut XP|Опыт за дебюты
+Lines and sides learned|O‘rganilgan variantlar va tomonlar|Изученные варианты и стороны
+Clean runs|Xatosiz o‘tishlar|Чистые прохождения
+Saved openings|Saqlangan debyutlar|Сохранённые дебюты
+Clean|Xatosiz|Без ошибок
+Assisted|Yordam bilan|С подсказкой
+Completed lessons|Yakunlangan darslar|Пройденные уроки
+Side|Tomon|Сторона
+Best run|Eng yaxshi natija|Лучший результат
+Runs|O‘tishlar|Прохождения
+Last practised|Oxirgi mashq|Последняя тренировка
+White|Oqlar|Белые
+Black|Qoralar|Чёрные
+Length|Uzunlik|Длина
+Finish a guided lesson to earn 10 XP, or 20 XP for an unaided run.|Yo‘naltirilgan darsni yakunlab 10 XP, yordamsiz o‘tib 20 XP oling.|Пройдите урок с подсказками и получите 10 XP, а без подсказок — 20 XP.
+Choose a lesson|Dars tanlash|Выбрать урок
+Use the bookmark on the study card to save an opening.|Debyutni saqlash uchun o‘rganish kartasidagi xatcho‘pdan foydalaning.|Чтобы сохранить дебют, нажмите закладку на карточке изучения.
+This opening progress is kept in this browser. Sign in to add it to your account.|Bu debyut natijalari shu brauzerda saqlangan. Ularni hisobingizga qo‘shish uchun kiring.|Этот прогресс по дебютам хранится в браузере. Войдите, чтобы добавить его в аккаунт.
+Sign in to save puzzle attempts and see your accuracy by rating band and tactical theme. Your opening lessons join the same account.|Urinishlaringizni saqlash va reyting oralig‘i hamda taktik mavzular bo‘yicha aniqlikni ko‘rish uchun kiring. Debyut darslaringiz ham shu hisobda saqlanadi.|Войдите, чтобы сохранять попытки и видеть точность по диапазонам рейтинга и темам. Уроки дебютов сохранятся в том же аккаунте.
+Puzzle training|Masala mashqlari|Решение задач
+Keep your progress in one place|Natijalaringizni bir joyda saqlang|Храните прогресс в одном месте
+Sign in to save your puzzle rating, attempt history and opening lessons in one account.|Masala reytingi, urinishlar tarixi va debyut darslarini bitta hisobda saqlash uchun kiring.|Войдите, чтобы хранить рейтинг задач, историю попыток и уроки дебютов в одном аккаунте.
+Loading your training summary…|Mashg‘ulotlar xulosasi yuklanmoqda…|Загружаем сводку тренировок…
+Focus theme|Diqqat mavzusi|Тема для работы
+Complete three puzzles in a theme to get a suggestion|Tavsiya olish uchun bir mavzuda uchta masala yeching|Решите три задачи одной темы, чтобы получить совет
+Opening lines learned|O‘rganilgan debyut variantlari|Изученные варианты дебютов
+This week|Shu hafta|На этой неделе
+Puzzle attempts in the last 7 days|So‘nggi 7 kundagi urinishlar|Попыток за последние 7 дней
 `.trim().split('\n');
 const dictionary = new Map(entries.map(row => {
   const [en, uz, ru] = row.split('|');
@@ -358,7 +428,8 @@ const excluded = 'script,style,textarea,input,[translate="no"],[contenteditable=
 let lang = 'en';
 let observer;
 try {
-  const saved = localStorage.getItem(localeKey);
+  // The Chess Lab shell owns the language choice shared by every page.
+  const saved = window.ChessLab?.lang || localStorage.getItem(localeKey);
   if (saved === 'ru' || saved === 'uz') lang = saved;
 } catch { /* Preferences remain available for this session. */ }
 
@@ -387,6 +458,20 @@ const templates = [
   [/^([\d,.\s]+) current rating$/, 'Joriy reyting: $1', 'Текущий рейтинг: $1'],
   [/^([+\-]?\d+) in this period$/, 'Davrdagi o‘zgarish: $1', 'За период: $1'],
   [/^Daily ending puzzle rating\. Current rating (\d+)\. Net change ([+\-]?\d+)\.$/, 'Kun oxiridagi reyting. Hozir: $1. O‘zgarish: $2.', 'Рейтинг в конце дня. Сейчас: $1. Изменение: $2.'],
+  [/^Welcome back, (.+)$/, 'Xush kelibsiz, $1', 'С возвращением, $1'],
+  [/^(\d+) training XP$/, 'Jami $1 XP', 'Всего $1 XP'],
+  [/^(\d+) from puzzles$/, 'masalalardan $1', '$1 за задачи'],
+  [/^(\d+) from openings$/, 'debyutlardan $1', '$1 за дебюты'],
+  [/^(\d+) clean runs$/, '$1 ta xatosiz o‘tish', 'чистых прохождений: $1'],
+  [/^(\d+) XP$/, '$1 XP', '$1 XP'],
+  [/^(\d+%|–) accuracy$/, 'aniqlik $1', 'точность $1'],
+  [/^(\d+) attempts$/, '$1 ta urinish', 'попыток: $1'],
+  [/^(\d+%|–) accuracy in (\d+) attempts$/, '$2 ta urinishda aniqlik $1', 'точность $1 за $2 попыток'],
+  [/^(\d+) plies$/, '$1 yarim yurish', '$1 полуходов'],
+  [/^You have (\d+) opening XP in this browser\. Sign in to keep it with your puzzle rating\.$/,
+    'Bu brauzerda $1 debyut XP bor. Uni masala reytingingiz bilan saqlash uchun kiring.',
+    'В этом браузере $1 XP за дебюты. Войдите, чтобы сохранить их вместе с рейтингом задач.'],
+  [/^Practise (.+)$/, (_, theme) => 'Mashq: ' + translatePhrase(theme,'uz'), (_, theme) => 'Тренировать: ' + translatePhrase(theme,'ru')],
 ];
 const squares = {
   'white pawn':['oq piyoda','белая пешка'], 'black pawn':['qora piyoda','чёрная пешка'],

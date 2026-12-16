@@ -1,0 +1,306 @@
+/* Chess Lab integration for the opening explorer.
+   Maps the explorer's palette onto the shared tokens in /shell.css (loaded after this file),
+   so both trainers share one look in light and dark appearance. */
+:root[data-appearance] {
+  --cream: var(--bg);
+  --paper: var(--surface);
+  --green: var(--accent);
+  --soft: var(--surface-2);
+  --sage: var(--accent-soft);
+  --border: var(--line-strong);
+  --font: var(--sans);
+  --serif: var(--sans);
+  --hero-bg: var(--hero);
+  font-family: var(--sans);
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+:is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Page frame beside the shared sidebar */
+main.app-main {
+  max-width: none;
+  margin-right: 0;
+  padding: 0 clamp(16px, 3.6vw, 48px) 40px;
+}
+main.app-main > section,
+main.app-main > footer,
+main.app-main > .pageBack {
+  max-width: 1240px;
+  margin-inline: auto;
+}
+main.app-main > .pageBack {
+  display: flex;
+  width: max-content;
+  margin-left: max(0px, calc((100% - 1240px) / 2));
+}
+.pageBack {
+  border-radius: 10px;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.pageBack:hover:not(:disabled) {
+  filter: none;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.heading {
+  padding: clamp(18px, 3.4vh, 32px) 0 18px;
+}
+.heading h1 {
+  font-size: clamp(28px, 3.4vw, 38px);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.eyebrow {
+  color: var(--accent-text);
+}
+
+/* Controls */
+.primary,
+.secondary,
+.outline {
+  border-radius: 10px;
+  font-weight: 700;
+}
+.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 12%);
+}
+.primary:hover:not(:disabled) {
+  filter: none;
+  background: var(--accent-strong);
+}
+.secondary,
+.outline,
+:root[data-theme="dark"] :is(.secondary, .outline) {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+:is(.secondary, .outline):hover:not(:disabled) {
+  filter: none;
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+.modes {
+  background: var(--surface-2);
+  border-color: var(--line);
+  border-radius: 12px;
+}
+.modes button {
+  border-radius: 9px;
+  font-weight: 700;
+}
+.modes .on {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.textbtn,
+.tinybtn,
+.listenBtn,
+.tabs button.active,
+:root[data-theme="dark"] :is(.tabs button.active, .tinybtn, .textbtn) {
+  color: var(--accent-text);
+}
+.tabs button.active {
+  border-color: var(--accent);
+}
+.studycard select,
+.filters input,
+.filters select,
+:root[data-theme="dark"] :is(.filters input, .filters select, .studycard select) {
+  min-height: 40px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 9px;
+}
+
+/* Cards */
+.studycard,
+.libcard,
+.stat,
+.empty {
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.libcard:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
+}
+.callout,
+:root[data-theme="dark"] .callout {
+  background: var(--accent-soft);
+  border-color: transparent;
+  border-radius: 12px;
+}
+.callout h3 i,
+.boardhead h2 i {
+  color: var(--accent-text);
+}
+.callout p,
+.prose,
+.moveNote,
+.notice,
+.continuation span {
+  color: var(--muted);
+}
+.continuation,
+:root[data-theme="dark"] .continuation {
+  border-color: var(--line);
+}
+.continuation strong,
+.moveTag,
+.moves button,
+:root[data-theme="dark"] :is(.moveTag, .continuation strong, .moves button) {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 6px;
+  font-family: var(--mono);
+}
+.moves button.active,
+:root[data-theme="dark"] .moves button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.studycard .chip,
+.libcard .chip,
+:root[data-theme="dark"] .chip {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: transparent;
+}
+.family,
+:root[data-theme="dark"] .family {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.progressbar {
+  background: var(--surface-3);
+  border-radius: 6px;
+}
+.progressbar span {
+  background: var(--accent);
+}
+.activeSave {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.coachPic {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+.speech,
+.speech:before {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+/* The study board sits in the same dark frame as the puzzle board. */
+.boardcard {
+  --ink: var(--frame-ink);
+  --muted: var(--frame-muted);
+  --line: rgb(255 255 255 / 12%);
+  --soft: rgb(255 255 255 / 8%);
+  --sage: rgb(255 255 255 / 12%);
+  --border: rgb(255 255 255 / 22%);
+  --green: var(--lime);
+  --paper: var(--frame);
+  background: var(--frame);
+  color: var(--frame-ink);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.boardcard .boardhead h2 i {
+  color: var(--lime);
+}
+.boardcard .turn,
+:root[data-theme="dark"] .boardcard .turn {
+  background: rgb(255 255 255 / 10%);
+  color: var(--frame-ink);
+}
+.boardcard :is(.transport button, .iconbutton, .eng),
+:root[data-theme="dark"] .boardcard :is(.transport button, .iconbutton, .eng) {
+  color: var(--frame-muted);
+}
+.boardcard :is(.transport button, .iconbutton):hover:not(:disabled) {
+  filter: none;
+  background: rgb(255 255 255 / 10%);
+  color: var(--frame-ink);
+}
+#evalBar {
+  border-color: rgb(255 255 255 / 25%);
+}
+
+/* Dialogs and notices */
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+dialog::backdrop {
+  background: rgb(10 20 15 / 55%);
+  backdrop-filter: blur(2px);
+}
+dialog a {
+  color: var(--accent-text);
+}
+.pick[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.configTabs {
+  background: var(--surface-2);
+  border-radius: 12px;
+}
+.configTabs [aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.settingLine input {
+  accent-color: var(--accent);
+}
+#announce {
+  background: var(--hero);
+  color: var(--hero-ink);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  padding-inline: 0;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+footer strong {
+  color: var(--ink);
+}
+footer button {
+  color: var(--muted);
+}
+footer button:hover {
+  color: var(--ink);
+}
+@media (max-width: 420px) {
+  main.app-main {
+    padding-inline: 12px;
+  }
+}

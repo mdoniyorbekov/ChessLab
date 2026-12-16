@@ -3,46 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1a2022">
-  <meta name="description" content="Practice chess puzzles and track your accuracy by rating and theme with ChessPuzzleDB.">
-  <title>ChessPuzzleDB | Chess Puzzle Training</title>
-  <link rel="canonical" href="https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/">
-  <link rel="icon" href="/assets/bN.png">
+  <meta name="theme-color" content="#f4f3ec">
+  <meta name="description" content="Chess Lab: solve rated tactics puzzles, explore and practise chess openings, and track your progress in one place.">
+  <title>Chess Lab | Tactics and opening training</title>
+  <link rel="icon" href="/openings/pieces/wN.svg">
   <link rel="stylesheet" href="/assets/bootstrap-utilities.min.css">
-  <link rel="stylesheet" href="/style.css?v=club2">
-  <script type="module" src="/app.js?v=club2"></script>
+  <link rel="stylesheet" href="/style.css?v=lab1">
+  <link rel="stylesheet" href="/shell.css?v=lab1">
+  <script type="module" src="/app.js?v=lab1"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap header-content">
-      <a class="brand" href="#home" aria-label="ChessPuzzleDB home">
-        <span class="brand-icon" aria-hidden="true"><img src="/assets/wN.png" alt=""></span>
-        <strong>ChessPuzzleDB</strong>
-      </a>
-      <button id="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="main-nav"><i data-icon="menu"></i></button>
-      <nav id="main-nav" aria-label="Main navigation">
-        <a class="nav-item" data-nav="home" href="#home"><i data-icon="menu"></i>Home</a>
-        <a class="nav-item" data-nav="practice" href="#practice"><i data-icon="puzzle"></i>Solve puzzles</a>
-        <a class="nav-item" data-nav="analysis" href="#analysis"><i data-icon="board"></i>Analysis</a>
-        <a class="nav-item" data-nav="progress" href="#progress"><i data-icon="chart"></i>My progress</a>
-        <a class="nav-item" data-nav="statistics" href="#statistics"><i data-icon="stats"></i>Statistics</a>
-        <a class="nav-item" data-nav="settings" href="#settings"><i data-icon="gear"></i>Settings</a>
-      </nav>
-      <div class="header-tools"><details class="language-menu"><summary aria-label="Language"><img id="active-flag" src="/assets/flags/en.svg" alt=""><b id="active-lang">EN</b><i data-icon="chevron"></i></summary><div class="language-options"><button type="button" data-language="en" aria-label="English" lang="en"><img src="/assets/flags/en.svg" alt="">EN</button><button type="button" data-language="uz" aria-label="O&#699;zbekcha" lang="uz"><img src="/assets/flags/uz.svg" alt="">UZ</button><button type="button" data-language="ru" aria-label="&#1056;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;" lang="ru"><img src="/assets/flags/ru.svg" alt="">RU</button></div></details><button type="button" id="theme-switch" aria-label="Dark mode"><span aria-hidden="true"></span></button></div>
-      <button type="button" id="account-button" class="account-button"><i data-icon="user"></i><span>Sign in</span></button>
-    </div>
-  </header>
-  <main id="main" class="wrap" tabindex="-1">
-    <section id="home-view" class="app-view" aria-labelledby="home-title">
-      <div class="app-page-head"><h1 id="home-title">Training room</h1></div>
-      <div class="room-actions">
-        <a class="room-play" href="#practice"><div class="room-board" aria-hidden="true"><img src="/assets/wN.png" alt=""><img src="/assets/bP.png" alt=""><img src="/assets/wP.png" alt=""></div><div class="room-caption"><h2>Solve puzzles</h2><span class="room-cta"><span id="launch-label">Start solving</span><i data-icon="arrow"></i></span></div></a>
-        <a class="room-analysis" href="#analysis"><span class="room-symbol"><i data-icon="board"></i></span><h2>Analysis</h2><i data-icon="arrow"></i></a>
+  <script src="/shell.js?v=lab1"></script>
+  <main id="main" class="app-main" tabindex="-1">
+    <section id="home-view" class="app-view home" aria-labelledby="home-title">
+      <div class="home-hero">
+        <div class="home-hero-copy">
+          <p class="eyebrow">Chess training lab</p>
+          <h1 id="home-title">Sharpen your tactics. Understand your openings.</h1>
+          <p class="lead">Solve rated puzzles from a balanced Lichess sample, then learn the plans behind the openings you play. One account keeps both trainers in step.</p>
+          <div class="hero-actions">
+            <a class="primary" href="#practice"><span id="launch-label">Start solving</span><i data-icon="arrow"></i></a>
+            <a class="hero-secondary" href="/openings/?view=lessons"><i data-icon="target"></i>Guided opening practice</a>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-board" id="hero-board"></div>
+        </div>
       </div>
+      <div id="home-summary" class="home-summary" aria-live="polite"></div>
+      <div class="track-grid">
+        <a class="track-card track-tactics" href="#practice">
+          <span class="track-icon"><i data-icon="puzzle"></i></span>
+          <span class="track-kicker">Tactics trainer</span>
+          <h2>Solve puzzles</h2>
+          <p>Rated puzzles adapt to your level. Practise a rating band or theme, use a hint when stuck and review the full solution.</p>
+          <ul class="track-facts"><li><strong id="fact-puzzles">3,800</strong> puzzles</li><li><strong>19</strong> rating bands</li><li><strong id="fact-themes">60+</strong> themes</li></ul>
+          <span class="track-cta">Start solving<i data-icon="arrow"></i></span>
+        </a>
+        <a class="track-card track-openings" href="/openings/?view=workspace">
+          <span class="track-icon"><i data-icon="compass"></i></span>
+          <span class="track-kicker">Opening explorer</span>
+          <h2>Explore openings</h2>
+          <p>Play moves to see the opening name, book continuations and engine evaluation. Then practise a line as White or Black.</p>
+          <ul class="track-facts"><li><strong id="fact-lines">3,865</strong> named lines</li><li><strong id="fact-lessons">284</strong> practice lines</li><li><strong id="fact-families">100</strong> families</li></ul>
+          <span class="track-cta">Open the explorer<i data-icon="arrow"></i></span>
+        </a>
+      </div>
+      <div class="tool-grid">
+        <a class="tool-card" href="#analysis"><span class="tool-icon"><i data-icon="board"></i></span><span><strong>Analysis board</strong><small>Import a PGN and check it with Stockfish</small></span><i data-icon="arrow"></i></a>
+        <a class="tool-card" href="/openings/?view=library"><span class="tool-icon"><i data-icon="book"></i></span><span><strong>Opening library</strong><small>Search lines by name, ECO code or moves</small></span><i data-icon="arrow"></i></a>
+        <a class="tool-card" href="#statistics"><span class="tool-icon"><i data-icon="stats"></i></span><span><strong>Statistics</strong><small>Solve rate, streaks and rating trend</small></span><i data-icon="arrow"></i></a>
+      </div>
+      <section class="project-card panel" aria-labelledby="project-title">
+        <h2 id="project-title">About this project</h2>
+        <p>Chess Lab combines two course projects in one application.</p>
+        <div class="project-grid">
+          <div>
+            <h3>Database Systems: ChessPuzzleDB</h3>
+            <p>A normalized PostgreSQL schema for users, puzzles, ordered solution moves, themes and attempts, with server-checked solutions, accuracy reports and an administrator library.</p>
+            <a class="text-button" href="/admin"><i data-icon="external"></i>Puzzle administration</a>
+          </div>
+          <div>
+            <h3>Data Structures and Algorithms: Opening Explorer</h3>
+            <p>A C++ character trie for prefix search, hash tables for position recognition and a linked stack for undo, measured against a linear scan.</p>
+            <a class="text-button" href="/openings/report.html"><i data-icon="external"></i>DSA report</a>
+            <a class="text-button" href="/openings/sources.html"><i data-icon="external"></i>Data and credits</a>
+          </div>
+        </div>
+      </section>
     </section>
+
     <section id="analysis-view" class="app-view" aria-labelledby="analysis-title" hidden>
-      <div class="app-page-head"><h1 id="analysis-title">Analysis</h1><button class="text-button" id="analysis-flip"><i data-icon="flip"></i>Flip board</button></div>
+      <div class="app-page-head"><div><p class="eyebrow">Review</p><h1 id="analysis-title">Analysis</h1></div><button class="secondary" id="analysis-flip"><i data-icon="flip"></i>Flip board</button></div>
       <div class="analysis-layout">
         <div class="analysis-left">
           <div class="board-frame">
@@ -65,9 +97,10 @@
       </div>
       <dialog id="analysis-promotion"><h2>Promote pawn</h2><div class="analysis-nav"><button data-promote="q">Queen</button><button data-promote="r">Rook</button><button data-promote="b">Bishop</button><button data-promote="n">Knight</button></div><button class="text-button" id="cancel-promotion">Cancel</button></dialog>
     </section>
+
     <section id="practice-view" aria-labelledby="practice-title" hidden>
       <div class="puzzle-toolbar">
-        <h1 id="practice-title">Puzzles</h1>
+        <div><p class="eyebrow">Tactics</p><h1 id="practice-title">Puzzles</h1></div>
         <div class="mode-picker" aria-label="Puzzle mode">
           <button id="rated-mode" type="button" aria-pressed="true">Rated</button>
           <button id="custom-mode" type="button" aria-haspopup="dialog" aria-pressed="false"><i data-icon="sliders"></i>Custom</button>
@@ -87,7 +120,7 @@
             </div>
           </div>
           <div class="board-tools">
-            <button type="button" class="text-button" data-settings><i data-icon="gear"></i><span>Settings</span></button>
+            <button type="button" class="text-button" data-settings><i data-icon="gear"></i><span>Board settings</span></button>
             <button type="button" id="flip-board" class="text-button"><i data-icon="flip"></i><span>Flip board</span></button>
             <button type="button" id="focus-mode" class="text-button" aria-pressed="false"><i data-icon="expand"></i><span>Full board</span></button>
           </div>
@@ -125,36 +158,47 @@
         </aside>
       </div>
     </section>
+
     <section id="progress-view" class="app-view" aria-labelledby="progress-title" hidden>
-      <div class="app-page-head"><h1 id="progress-title">My progress</h1></div>
+      <div class="app-page-head"><div><p class="eyebrow">Review</p><h1 id="progress-title">My progress</h1></div></div>
       <div id="progress-content" aria-live="polite"></div>
     </section>
+
     <section id="statistics-view" class="app-view" aria-labelledby="statistics-title" hidden>
       <div class="app-page-head">
-        <h1 id="statistics-title">Statistics</h1>
+        <div><p class="eyebrow">Tactics</p><h1 id="statistics-title">Statistics</h1></div>
         <label id="stats-period-label" hidden>Chart range
           <select id="stats-period"><option value="28">Last 28 days</option><option value="7">Last 7 days</option></select>
         </label>
       </div>
       <div id="statistics-content" aria-live="polite"></div>
     </section>
+
     <section id="settings-view" class="app-view" aria-labelledby="settings-page-title" hidden>
-      <div class="app-page-head"><h1 id="settings-page-title">Settings</h1></div>
-      <section class="panel settings-card display-card"><h2>Display</h2><div class="display-row"><span>Language</span><div class="language-options"><button type="button" data-language="en" aria-label="English" lang="en"><img src="/assets/flags/en.svg" alt="">EN</button><button type="button" data-language="uz" aria-label="O&#699;zbekcha" lang="uz"><img src="/assets/flags/uz.svg" alt="">UZ</button><button type="button" data-language="ru" aria-label="&#1056;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;" lang="ru"><img src="/assets/flags/ru.svg" alt="">RU</button></div></div><div class="display-row"><label for="theme-choice">Appearance</label><select id="theme-choice"><option value="dark">Dark</option><option value="light">Light</option></select></div></section>
-      <section class="panel settings-card" aria-labelledby="preferences-title">
-        <h2 id="preferences-title">Puzzle preferences</h2>
-        <div class="preference-actions">
-          <button class="secondary" type="button" data-settings="board-settings"><i data-icon="board"></i>Board &amp; pieces</button>
-          <button class="secondary" type="button" data-settings="training-settings"><i data-icon="puzzle"></i>Training feedback</button>
-        </div>
-      </section>
+      <div class="app-page-head"><div><p class="eyebrow">Preferences</p><h1 id="settings-page-title">Settings</h1></div></div>
+      <div class="settings-grid">
+        <section class="panel settings-card display-card"><h2>Display</h2>
+          <div class="display-row"><span>Language</span><div class="language-options"><button type="button" data-language="en" aria-label="English" lang="en"><img src="/assets/flags/en.svg" alt="">EN</button><button type="button" data-language="uz" aria-label="O&#699;zbekcha" lang="uz"><img src="/assets/flags/uz.svg" alt="">UZ</button><button type="button" data-language="ru" aria-label="&#1056;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;" lang="ru"><img src="/assets/flags/ru.svg" alt="">RU</button></div></div>
+          <div class="display-row"><label for="theme-choice">Appearance</label><select id="theme-choice"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+          <p class="settings-note">Language and appearance apply to the whole app.</p>
+        </section>
+        <section class="panel settings-card" aria-labelledby="preferences-title">
+          <h2 id="preferences-title">Training</h2>
+          <p>Board colours and piece sets are shared by the puzzle board and the opening explorer.</p>
+          <div class="preference-actions">
+            <button class="secondary" type="button" data-settings="board-settings"><i data-icon="board"></i>Board &amp; pieces</button>
+            <button class="secondary" type="button" data-settings="training-settings"><i data-icon="puzzle"></i>Puzzle feedback</button>
+            <a class="secondary" href="/openings/?settings=coach"><i data-icon="compass"></i>Opening coach &amp; audio</a>
+          </div>
+        </section>
+      </div>
       <section class="panel settings-card" aria-labelledby="account-settings-title">
         <h2 id="account-settings-title">Account</h2>
         <div id="settings-guest">
           <p>Sign in to manage your username and password.</p>
           <button id="settings-sign-in" type="button" class="primary">Sign in</button>
         </div>
-        <div id="account-settings-forms" hidden>
+        <div id="account-settings-forms" class="account-forms" hidden>
           <form id="profile-settings" class="profile-form">
             <h3>Username</h3>
             <label>New username<input id="profile-username" name="username" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9_\-]+" required></label>
@@ -172,9 +216,10 @@
           </form>
         </div>
       </section>
-      <details class="art-credits"><summary>Artwork credits</summary><a href="/assets/coaches/CREDITS.txt" target="_blank" rel="noopener">Coach portraits</a><a href="/assets/pieces/CREDITS.txt" target="_blank" rel="noopener">Chess pieces</a></details>
+      <details class="art-credits"><summary>Artwork credits</summary><a href="/assets/coaches/CREDITS.txt" target="_blank" rel="noopener">Coach portraits</a><a href="/assets/pieces/CREDITS.txt" target="_blank" rel="noopener">Chess pieces</a><a href="/openings/sources.html" target="_blank" rel="noopener">Opening data and libraries</a></details>
     </section>
   </main>
+
   <dialog id="filter-dialog" aria-labelledby="filter-title">
     <div class="dialog-head"><h2 id="filter-title">Custom practice</h2><button type="button" class="icon-button" data-close="filter-dialog" aria-label="Close custom practice"><i data-icon="close"></i></button></div>
     <p>Pick a rating band or theme for unrated practice.</p>
@@ -192,18 +237,6 @@
     <div class="dialog-head"><h2 id="hint-title">Use a hint?</h2><button type="button" class="icon-button" data-close="hint-dialog" aria-label="Close hint"><i data-icon="close"></i></button></div>
     <p>A hint highlights the piece to move. If you finish this rated puzzle with a hint, your rating goes down. A solve still earns 5 XP.</p>
     <button type="button" id="confirm-hint" class="primary w-100">Show hint</button>
-  </dialog>
-  <dialog id="account-dialog" aria-labelledby="account-title">
-    <div class="dialog-head"><span class="brand-icon small" aria-hidden="true"><img src="/assets/wN.png" alt=""></span><button type="button" class="icon-button" data-close="account-dialog" aria-label="Close account dialog"><i data-icon="close"></i></button></div>
-    <h2 id="account-title">Sign in</h2><p id="account-intro">Save your attempts and follow your accuracy over time.</p>
-    <form id="account-form">
-      <label>Username<input id="username" name="username" autocomplete="username" maxlength="50" required></label>
-      <label id="email-field" hidden>Email<input id="email" name="email" type="email" autocomplete="email" maxlength="255"></label>
-      <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required></label>
-      <p id="account-error" class="form-error" role="alert" hidden></p><button type="submit" id="account-submit" class="primary w-100">Sign in</button>
-      <button type="button" id="auth-switch" class="switch-link">Create an account</button>
-    </form>
-    <div id="signed-in-actions" hidden><a class="primary w-100" href="#settings" id="open-account-settings">Account settings</a><button class="secondary w-100" id="sign-out" type="button">Sign out</button><p class="form-error" id="logout-error" role="alert" hidden></p></div>
   </dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-head"><h2 id="settings-title">Settings</h2><button type="button" class="icon-button" data-close="settings-dialog" aria-label="Close settings"><i data-icon="close"></i></button></div>
@@ -228,6 +261,6 @@
     <div class="settings-footer"><button type="button" id="reset-settings" class="text-button">Restore defaults</button><button type="button" class="primary" data-close="settings-dialog">Done</button></div>
   </dialog>
   <dialog id="promotion-dialog" aria-labelledby="promotion-title"><div class="dialog-head"><h2 id="promotion-title">Promote pawn</h2><button type="button" class="icon-button" data-close="promotion-dialog" aria-label="Cancel promotion"><i data-icon="close"></i></button></div><div id="promotion-options"></div></dialog>
-  <noscript><p class="wrap">Enable JavaScript to play on the interactive board.</p></noscript>
+  <noscript><p class="noscript">Enable JavaScript to play on the interactive board.</p></noscript>
 </body>
 </html>

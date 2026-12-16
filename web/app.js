@@ -26,8 +26,14 @@ const drawing = {
   external:'<path d="M13 4h7v7m0-7L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
   sliders:'<path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  chevron:'<path d="m6 9 6 6 6-6"/>'
+  chevron:'<path d="m6 9 6 6 6-6"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
+  book:'<path d="M12 6C8 3 5 4 2 4v14c4 0 7 0 10 3 3-3 6-3 10-3V4c-3 0-6-1-10 2v15"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4m8-4h3a3 3 0 0 1-3 4m-4 3v4m-4 3h8"/>',
+  flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 3 3 5 1-1 1-3 0-9Z"/>'
 };
+const lab = window.ChessLab;
 for (const node of document.querySelectorAll('[data-icon]')) {
   node.outerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' + drawing[node.dataset.icon] + '</svg>';
 }
@@ -36,7 +42,7 @@ const state = {
   lastSquares:[], moves:[], solution:[], status:'loading', run:null, busy:false,
   filters:{band:'',theme:'',untried:false}, mode:'rated', hintSquare:null, usedHint:false,
   started:0, elapsed:0, player:null, registration:false, progressRequest:0,
-  statisticsRequest:0, statistics:null, view:null
+  statisticsRequest:0, statistics:null, view:null, homeRequest:0
 };
 function duration(seconds) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
@@ -78,6 +84,10 @@ let settings = {...defaults};
 
 try {
   const stored = JSON.parse(localStorage.getItem('cau-chess-settings')) || {};
+  // Board colours and piece sets are shared with the opening explorer.
+  const shared = JSON.parse(localStorage.getItem('chesslab-board')) || {};
+  if (shared.boardTheme) stored.boardTheme = shared.boardTheme;
+  if (shared.pieceStyle) stored.pieceStyle = shared.pieceStyle;
   for (const control of controls) {
     const value = stored[control.name];
     if (control.type === 'checkbox' ? typeof value === 'boolean' : [...control.options].some(option => option.value === value)) {
@@ -124,9 +134,13 @@ function refreshSettings() {
     return cell;
   }));
   drawBoard();
+  drawHeroBoard();
 }
 function saveSettings() {
-  try { localStorage.setItem('cau-chess-settings',JSON.stringify(settings)); }
+  try {
+    localStorage.setItem('cau-chess-settings',JSON.stringify(settings));
+    localStorage.setItem('chesslab-board',JSON.stringify({boardTheme:settings.boardTheme,pieceStyle:settings.pieceStyle}));
+  }
   catch { /* Settings still apply until the page is closed. */ }
   refreshSettings();
 }
@@ -205,8 +219,6 @@ function setBusy(value) {
 function showUser(user) {
   state.user = user;
   showPlayer(null);
-  $('account-button').querySelector('span').textContent = user?.username || 'Sign in';
-  $('account-button').setAttribute('aria-label',user ? 'Account for ' + user.username : 'Sign in');
   $('untried-label').hidden = !user;
   $('settings-guest').hidden = !!user;
   $('account-settings-forms').hidden = !user;
@@ -699,42 +711,27 @@ document.addEventListener('keydown',event => {
   }
 });
 
-function authFields(register) {
-  state.registration = register;
-  $('account-title').textContent = register ? 'Create an account' : 'Sign in';
-  $('email-field').hidden = !register;
-  $('email').required = register;
-  $('password').autocomplete = register ? 'new-password' : 'current-password';
-  $('account-submit').textContent = register ? 'Create account' : 'Sign in';
-  $('auth-switch').textContent = register ? 'Already have an account? Sign in' : 'Create an account';
-  showText('account-error','');
-}
-function openAccount() {
-  const signedIn = Boolean(state.user);
-  $('account-form').reset();
-  $('account-form').hidden = signedIn;
-  $('signed-in-actions').hidden = !signedIn;
-  $('account-intro').textContent = signedIn ? 'Signed in as ' + state.user.username + '.' : 'Save your attempts and follow your accuracy over time.';
-  showText('logout-error','');
-  if (signedIn) $('account-title').textContent = 'Your account';
-  else authFields(false);
-  $('account-dialog').showModal();
-  if (!signedIn) $('username').focus();
-}
-async function afterAuth(user) {
+function openAccount() { lab.openAccount(); }
+async function afterAuth(user, reason) {
   showUser(user);
-  $('account-dialog').close();
+  // Guest opening progress from this browser joins the account on sign-in.
+  if (user && (reason === 'login' || reason === 'register')) await mergeGuestOpenings();
   // The server binds each run to the identity that opened the puzzle.
   if (state.puzzle) await loadPuzzle({id:state.puzzle.id,exclude:false});
   await loadPlayer();
+  if (state.view === 'home') await renderHome();
   if (state.view === 'progress') await showProgress();
   if (state.view === 'statistics') await showStatistics();
 }
-$('account-button').addEventListener('click',openAccount);
+window.addEventListener('chesslab:user',event => {
+  if (!state.meta) return;
+  const {user, reason} = event.detail;
+  if (reason === 'rename') { state.user = user; return; }
+  if (reason === 'load' && (state.user?.username || null) === (user?.username || null)) return;
+  void afterAuth(user, reason);
+});
 $('guest-rating').addEventListener('click',openAccount);
 $('settings-sign-in').addEventListener('click',openAccount);
-$('open-account-settings').addEventListener('click',() => $('account-dialog').close());
-$('auth-switch').addEventListener('click',() => authFields(!state.registration));
 for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click',() => $(button.dataset.close).close());
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('click',event => {
@@ -743,24 +740,6 @@ for (const dialog of document.querySelectorAll('dialog')) {
     if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
   });
 }
-$('account-form').addEventListener('submit',async event => {
-  event.preventDefault();
-  $('account-submit').disabled = true;
-  $('auth-switch').disabled = true;
-  showText('account-error','');
-  try {
-    const data = await api(state.registration ? 'register' : 'login',{username:$('username').value.trim(),email:$('email').value.trim(),password:$('password').value});
-    $('password').value = '';
-    await afterAuth({username:data.username});
-  } catch (error) { showText('account-error',error.message); }
-  finally { $('account-submit').disabled = false; $('auth-switch').disabled = false; }
-});
-$('sign-out').addEventListener('click',async () => {
-  $('sign-out').disabled = true;
-  try { await api('logout',{}); await afterAuth(null); }
-  catch (error) { showText('logout-error',error.message); }
-  finally { $('sign-out').disabled = false; }
-});
 for (const [formId, endpoint, messageId, success] of [
   ['profile-settings','profile','profile-message','Username updated.'],
   ['password-settings','password','password-message','Password updated. Your other sessions were signed out.']
@@ -777,10 +756,9 @@ for (const [formId, endpoint, messageId, success] of [
     try {
       const account = await api('account/' + endpoint,data);
       if (endpoint === 'profile') {
-        state.user.username = account.username;
+        state.user = {username:account.username};
         $('profile-username').value = account.username;
-        $('account-button').querySelector('span').textContent = account.username;
-        $('account-button').setAttribute('aria-label','Account for ' + account.username);
+        lab.setUser(state.user,'rename');
       } else form.reset();
       showText(messageId,success);
     } catch (error) {
@@ -836,39 +814,215 @@ function dateLabel(raw) {
   if (Number.isNaN(parsed.getTime())) return date;
   return new Intl.DateTimeFormat(document.documentElement.lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(parsed);
 }
+// Opening-trainer progress: the account copy for players, this browser's copy for guests.
+const guestOpeningsKey = 'oe-progress-v1';
+function guestOpenings() {
+  try {
+    const data = JSON.parse(localStorage.getItem(guestOpeningsKey) || '{}');
+    return {xp:Number(data.xp) || 0, completed:data.completed && typeof data.completed === 'object' ? data.completed : {},
+      saved:Array.isArray(data.saved) ? data.saved : [], sessions:Number(data.sessions) || 0};
+  } catch { return {xp:0, completed:{}, saved:[], sessions:0}; }
+}
+async function openingProgress() {
+  if (!state.user) {
+    const local = guestOpenings();
+    const lessons = Object.entries(local.completed).map(([key,xp]) => {
+      const split = key.lastIndexOf('|');
+      return {line:key.slice(0,split), side:key.slice(split + 1), xp, completions:null, at:null};
+    });
+    return {...local, lessons, guest:true};
+  }
+  return api('openings/progress');
+}
+async function mergeGuestOpenings() {
+  const local = guestOpenings();
+  if (!Object.keys(local.completed).length && !local.saved.length) return;
+  try {
+    await api('openings/merge',{completed:local.completed,saved:local.saved});
+    localStorage.setItem(guestOpeningsKey,JSON.stringify({xp:0,saved:[],completed:{},sessions:0}));
+  } catch { /* Guest progress stays in this browser and can be merged at the next sign-in. */ }
+}
+function openingName(line) { return String(line).split('|')[0]; }
+function openingMoves(line) { return String(line).split('|')[1]?.split(' ') || []; }
+function openingLink(line, side, label, className = 'table-link') {
+  const anchor = element('a',label,className);
+  const params = new URLSearchParams({line});
+  if (side) params.set('side',side);
+  anchor.href = '/openings/?' + params;
+  return anchor;
+}
+function sectionTitle(text, kicker) {
+  const head = element('div',undefined,'section-head');
+  if (kicker) head.append(element('p',kicker,'eyebrow'));
+  head.append(element('h2',text));
+  return head;
+}
+function summaryCards(stats) {
+  const totals = element('div',undefined,'progress-summary');
+  for (const [label,count,detail] of stats) {
+    const card = element('div',undefined,'panel stat-card');
+    card.append(element('span',label,'field-label'),element('strong',count));
+    if (detail) card.append(element('small',detail));
+    totals.append(card);
+  }
+  return totals;
+}
+function openingSection(openings) {
+  const section = element('section',undefined,'progress-block');
+  section.append(sectionTitle('Opening lessons','Openings'));
+  const clean = openings.lessons.filter(row => row.xp === 20).length;
+  section.append(summaryCards([
+    ['Opening XP',openings.xp],['Lines and sides learned',openings.lessons.length],
+    ['Clean runs',clean],['Saved openings',openings.saved.length]
+  ]));
+  if (openings.guest && (openings.lessons.length || openings.saved.length)) {
+    section.append(element('p','This opening progress is kept in this browser. Sign in to add it to your account.','progress-note'));
+  }
+  const lessons = openings.lessons.map(row => [
+    openingLink(row.line,row.side,openingName(row.line)),
+    row.side === 'b' ? 'Black' : 'White',
+    element('span',row.xp === 20 ? 'Clean' : 'Assisted','result-pill' + (row.xp === 20 ? '' : ' assisted')),
+    row.xp, row.completions ?? '–', row.at ? dateLabel(row.at) : '–'
+  ]);
+  const table = reportTable('Completed lessons',['Opening','Side','Best run','XP','Runs','Last practised'],lessons);
+  if (!lessons.length) {
+    table.querySelector('.muted').textContent = 'Finish a guided lesson to earn 10 XP, or 20 XP for an unaided run.';
+    table.append(openingLink('', '', 'Choose a lesson','primary inline-cta'));
+    table.querySelector('.inline-cta').href = '/openings/?view=lessons';
+  }
+  const saved = openings.saved.map(line => [openingLink(line,'',openingName(line)),openingMoves(line).length + ' plies']);
+  const pair = element('div',undefined,'report-pair');
+  const savedTable = reportTable('Saved openings',['Opening','Length'],saved);
+  if (!saved.length) savedTable.querySelector('.muted').textContent = 'Use the bookmark on the study card to save an opening.';
+  pair.append(table,savedTable);
+  pair.classList.add('wide-first');
+  section.append(pair);
+  return section;
+}
 async function showProgress() {
   const version = ++state.progressRequest;
   const target = $('progress-content');
-  if (!state.user) {
-    target.replaceChildren(emptyPanel('Your training journal','Sign in to see your recent attempts, accuracy by rating band, and results by tactical theme.','Sign in',openAccount));
-    return;
-  }
   target.replaceChildren(element('p','Loading your results…','status-text'));
   try {
-    const data = await api('progress');
+    const [data, openings] = await Promise.all([state.user ? api('progress') : null, openingProgress()]);
     if (state.progressRequest !== version) return;
-    const totals = element('div',undefined,'progress-summary');
-    const stats = [['Puzzle rating',data.player.rating],['Level',data.player.level],['Total XP',data.player.points],
-      ['Attempts',data.summary.attempts],['Solved',data.summary.solved],['Accuracy',percent(data.summary.solved,data.summary.attempts)]];
-    for (const [label,count] of stats) {
-      const card = element('div',undefined,'panel');
-      card.append(element('span',label,'field-label'),element('strong',count));
-      totals.append(card);
+    const blocks = [];
+    if (!data) {
+      blocks.push(emptyPanel('Your training journal','Sign in to save puzzle attempts and see your accuracy by rating band and tactical theme. Your opening lessons join the same account.','Sign in',openAccount));
+    } else {
+      const tactics = element('section',undefined,'progress-block');
+      tactics.append(sectionTitle('Puzzle training','Tactics'));
+      tactics.append(summaryCards([['Puzzle rating',data.player.rating.toLocaleString(),'Level ' + data.player.level],['Total XP',data.player.points],
+        ['Attempts',data.summary.attempts],['Accuracy',percent(data.summary.solved,data.summary.attempts),data.summary.solved + ' solved out of ' + data.summary.attempts]]));
+      const reports = element('div',undefined,'report-pair');
+      const bands = data.bands.map(row => [row.band + '–' + (Number(row.band)+99),row.attempts,percent(row.solved,row.attempts)]);
+      const themes = data.themes.map(row => [formatTheme(row.theme),row.attempts,percent(row.solved,row.attempts)]);
+      reports.append(reportTable('By rating band',['Rating','Attempts','Accuracy'],bands),reportTable('By theme',['Theme','Attempts','Accuracy'],themes));
+      const history = data.history.map(row => [
+        replayLink(row.puzzle_id),row.rating,
+        element('span',row.is_correct ? 'Solved' : 'Missed','result-pill' + (row.is_correct ? '' : ' missed')),
+        row.submitted_move, row.elapsed_seconds == null ? '–' : duration(row.elapsed_seconds),
+        row.rated ? (row.rating_delta > 0 ? '+' : '') + row.rating_delta : '–',row.points,
+        dateLabel(row.attempted_at)
+      ]);
+      tactics.append(reports,reportTable('Recent attempts',['Puzzle','Difficulty','Result','Last move','Time','Rating change','XP','Played'],history));
+      blocks.push(tactics);
     }
-    const reports = element('div',undefined,'report-pair');
-    const bands = data.bands.map(row => [row.band + '–' + (Number(row.band)+99),row.attempts,percent(row.solved,row.attempts)]);
-    const themes = data.themes.map(row => [formatTheme(row.theme),row.attempts,percent(row.solved,row.attempts)]);
-    reports.append(reportTable('By rating band',['Rating','Attempts','Accuracy'],bands),reportTable('By theme',['Theme','Attempts','Accuracy'],themes));
-    const history = data.history.map(row => [
-      replayLink(row.puzzle_id),row.rating,
-      element('span',row.is_correct ? 'Solved' : 'Missed','result-pill' + (row.is_correct ? '' : ' missed')),
-      row.submitted_move, row.elapsed_seconds == null ? '–' : duration(row.elapsed_seconds),
-      row.rated ? (row.rating_delta > 0 ? '+' : '') + row.rating_delta : '–',row.points,
-      dateLabel(row.attempted_at)
-    ]);
-    target.replaceChildren(totals,reports,reportTable('Recent attempts',['Puzzle','Difficulty','Result','Last move','Time','Rating change','XP','Played'],history));
+    blocks.push(openingSection(openings));
+    target.replaceChildren(...blocks);
   } catch (error) {
     if (version === state.progressRequest) target.replaceChildren(emptyPanel('Unable to load results',error.message,'Try again',showProgress));
+  }
+}
+
+// Home dashboard.
+function drawHeroBoard() {
+  const position = new Chess('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3');
+  const cells = [];
+  for (const [rowIndex,row] of position.board().entries()) for (const [columnIndex,piece] of row.entries()) {
+    const cell = element('span',undefined,'square ' + ((rowIndex + columnIndex) % 2 ? 'dark' : 'light'));
+    if (piece) cell.append(pieceGraphic(piece.color,piece.type));
+    cells.push(cell);
+  }
+  $('hero-board').replaceChildren(...cells);
+}
+function homeCard({icon,label,value,detail,action}) {
+  const card = element('article',undefined,'home-stat');
+  const mark = element('span',undefined,'home-stat-icon');
+  mark.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' + drawing[icon] + '</svg>';
+  const text = element('div');
+  text.append(element('span',label,'field-label'),element('strong',value));
+  if (detail) text.append(element('small',detail));
+  card.append(mark,text);
+  if (action) card.append(action);
+  return card;
+}
+async function renderHome() {
+  const version = ++state.homeRequest;
+  const meta = state.meta;
+  if (!meta) return;
+  {
+    $('fact-puzzles').textContent = Number(meta.total).toLocaleString();
+    $('fact-themes').textContent = meta.themes.length;
+    if (meta.openings) {
+      $('fact-lines').textContent = Number(meta.openings.lines).toLocaleString();
+      $('fact-lessons').textContent = meta.openings.lessons;
+      $('fact-families').textContent = meta.openings.families;
+    }
+  }
+  const target = $('home-summary');
+  if (!state.user) {
+    const local = guestOpenings();
+    const prompt = element('div',undefined,'home-guest panel');
+    const copy = element('div');
+    copy.append(element('h2','Keep your progress in one place'),
+      element('p',Object.keys(local.completed).length
+        ? 'You have ' + local.xp + ' opening XP in this browser. Sign in to keep it with your puzzle rating.'
+        : 'Sign in to save your puzzle rating, attempt history and opening lessons in one account.'));
+    const actions = element('div',undefined,'home-guest-actions');
+    const signIn = element('button','Sign in','primary');
+    signIn.type = 'button';
+    signIn.addEventListener('click',openAccount);
+    actions.append(signIn);
+    prompt.append(copy,actions);
+    target.replaceChildren(prompt);
+    return;
+  }
+  if (!target.childElementCount) target.replaceChildren(element('p','Loading your training summary…','status-text'));
+  try {
+    const data = await api('dashboard');
+    if (version !== state.homeRequest) return;
+    const {tactics, openings, weakest} = data;
+    const welcome = element('div',undefined,'home-welcome');
+    welcome.append(element('h2','Welcome back, ' + state.user.username),
+      element('p',data.xp + ' training XP · ' + tactics.points + ' from puzzles · ' + openings.xp + ' from openings','muted'));
+    let focus;
+    if (weakest) {
+      const button = element('button','Practise ' + formatTheme(weakest.theme),'text-button');
+      button.type = 'button';
+      button.addEventListener('click',() => {
+        $('band-filter').value = '';
+        $('theme-filter').value = weakest.theme;
+        $('untried-filter').checked = false;
+        void loadPuzzle({filters:{band:'',theme:weakest.theme,untried:false},mode:'practice',exclude:false});
+        location.hash = 'practice';
+      });
+      focus = homeCard({icon:'target',label:'Focus theme',value:formatTheme(weakest.theme),
+        detail:percent(weakest.solved,weakest.attempts) + ' accuracy in ' + weakest.attempts + ' attempts',action:button});
+    } else {
+      focus = homeCard({icon:'target',label:'Focus theme',value:'–',detail:'Complete three puzzles in a theme to get a suggestion'});
+    }
+    const cards = element('div',undefined,'home-stats');
+    cards.append(
+      homeCard({icon:'trophy',label:'Puzzle rating',value:Number(tactics.rating).toLocaleString(),
+        detail:percent(tactics.solved,tactics.attempts) + ' accuracy · ' + tactics.attempts + ' attempts'}),
+      homeCard({icon:'compass',label:'Opening lines learned',value:openings.lines,
+        detail:openings.clean + ' clean runs · ' + openings.xp + ' XP'}),
+      homeCard({icon:'flame',label:'This week',value:tactics.week,detail:'Puzzle attempts in the last 7 days'}),
+      focus);
+    target.replaceChildren(welcome,cards);
+  } catch (error) {
+    if (version === state.homeRequest) target.replaceChildren(element('p',error.message,'status-text'));
   }
 }
 function metricsCard(label,value,detail) {
@@ -897,9 +1051,11 @@ function drawRating(canvas,days) {
   const ratings = days.map(day => day.rating);
   const low = Math.min(...ratings) - 5, high = Math.max(...ratings) + 5;
   const left=8, top=10, right=canvas.width-8, bottom=canvas.height-10;
+  const tokens = getComputedStyle(document.documentElement);
+  const token = (name, fallback) => tokens.getPropertyValue(name).trim() || fallback;
   for (let step=0; step<=4; step++) {
     const y=top + (bottom-top)*step/4;
-    context.strokeStyle='#394749';
+    context.strokeStyle=token('--line','#394749');
     context.lineWidth=1;
     context.beginPath();
     context.moveTo(left,y);
@@ -913,14 +1069,14 @@ function drawRating(canvas,days) {
     if (index===0) context.moveTo(x,y);
     else context.lineTo(x,y);
   }
-  context.strokeStyle='#a9d67a';
+  context.strokeStyle=token('--accent','#a9d67a');
   context.lineWidth=3;
   context.lineJoin='round';
   context.stroke();
   const [x,y]=points.at(-1);
   context.beginPath();
-  context.arc(x,y,4,0,Math.PI*2);
-  context.fillStyle='#c8e5a9';
+  context.arc(x,y,5,0,Math.PI*2);
+  context.fillStyle=token('--accent-strong','#c8e5a9');
   context.fill();
 }
 function renderStatistics(data) {
@@ -1017,13 +1173,10 @@ function route() {
   state.view = target;
   if (target !== 'practice' && document.body.classList.contains('board-focus')) void leaveFocusMode();
   for (const page of Object.keys(appPages)) $(page + '-view').hidden = page !== target;
-  for (const link of document.querySelectorAll('[data-nav]')) {
-    const active = link.dataset.nav === target;
-    link.classList.toggle('active',active);
-    if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
-  }
-  document.title = target === 'home' ? 'ChessPuzzleDB | Chess Puzzle Training' : appPages[target] + ' | ChessPuzzleDB';
+  lab.setActive(target);
+  document.title = target === 'home' ? 'Chess Lab | Tactics and opening training' : appPages[target] + ' | Chess Lab';
   if (changed) { stopCoach(); window.scrollTo(0,0); analysis.activate(target === 'analysis'); }
+  if (target === 'home' && changed) void renderHome();
   if (target === 'progress') void showProgress();
   if (target === 'statistics') void showStatistics();
   if (target === 'practice' && state.meta && !state.puzzle && !state.busy) {
@@ -1036,13 +1189,18 @@ window.addEventListener('localechange',() => {
   if (state.view === 'statistics' && state.statistics) renderStatistics(state.statistics);
   if (state.view === 'progress') void showProgress();
 });
+window.addEventListener('chesslab:theme',() => {
+  if (state.view === 'statistics' && state.statistics) renderStatistics(state.statistics);
+});
 async function start() {
   setBusy(true);
   try {
     const meta = await api('meta');
     state.meta = meta;
     showUser(meta.user);
+    lab.setUser(meta.user,'load');
     void loadPlayer();
+    void renderHome();
     const bandOptions = meta.bands.map(b => new Option(b + '–' + (Number(b) + 99),String(b)));
     $('band-filter').replaceChildren(new Option('All ratings',''),...bandOptions);
     const themeOptions = [...meta.themes].sort((a,b) => formatTheme(a).localeCompare(formatTheme(b))).map(item => new Option(formatTheme(item),item));

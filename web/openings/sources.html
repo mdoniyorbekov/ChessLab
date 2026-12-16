@@ -1,0 +1,33 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sources and credits · OE Opening Explorer</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{background:#f4f3ed;color:#1c3227;font:17px/1.65 system-ui,sans-serif;margin:0}main{max-width:780px;margin:auto;padding:48px 24px 80px}h1,h2{line-height:1.18}h1{font-family:Georgia,serif;font-size:clamp(2.8rem,7vw,4.8rem);margin:38px 0}h2{margin-top:36px}a{color:#2e5838;text-underline-offset:3px}small{color:#506354}.back{font-weight:650}
+</style>
+</head>
+<body><main>
+<a class="back" href="./">← Opening Explorer</a>
+<h1>Sources and credits</h1>
+<h2>Opening names and move orders</h2>
+<p>OE indexes 3,865 entries from the five ECO volumes of the Lichess opening database. The project includes a fixed copy so classifications can be reproduced. The data files are released under CC0. <a href="https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074">Lichess opening database snapshot</a></p>
+<h2>How the practice library was selected</h2>
+<p>The historical Lichess game sample published by Mitchell J. contains 20,058 rows. OE counted each game ID once, leaving 19,113 distinct games. For each named opening line, the count records how many games started with that exact move sequence. A game can count toward several related lines. Transpositions reached through a different move order do not increase that count. <a href="https://www.kaggle.com/datasets/datasnaek/chess">Chess Game Dataset on Kaggle</a></p>
+<p>OE ranked opening families by the count for their most frequent defining line and selected the first 100, breaking ties alphabetically. Within each family it selected up to three distinct names by frequency, or up to eight for the six teaching families, then added selected signature variations seen in the sample. The resulting library has 284 distinct named lines. The ranking describes this sample of online games.</p>
+<p>Short definitions can include a six-ply example from the sample. This is the most frequently observed six-ply continuation of the defining moves, with ties broken by move sequence. It shows one way the position continued in practice.</p>
+<h2>Strategy lessons</h2>
+<p>OE includes original family plans for all 100 families. Its 62 teaching lines each have a distinct middlegame plan and tactical or positional pitfall. Explore the underlying positions on Lichess in the <a href="https://lichess.org/opening/Italian_Game">Italian Game</a>, <a href="https://lichess.org/opening/Ruy_Lopez">Ruy Lopez</a>, <a href="https://lichess.org/opening/Sicilian_Defense">Sicilian Defense</a>, <a href="https://lichess.org/opening/Caro-Kann_Defense">Caro-Kann Defense</a>, <a href="https://lichess.org/opening/French_Defense">French Defense</a> and <a href="https://lichess.org/opening/Queens_Gambit_Declined">Queen's Gambit Declined</a>.</p>
+<h2>Rules, pieces and analysis</h2>
+<p>Move legality and notation use chess.js 0.10.3 by Jeff Hlywa and contributors, distributed under the BSD two-clause license. <a href="chess.js">Source and license</a></p>
+<p>Colin M. L. Burnett created the Classic (cburnett) chess pieces. Armando Hernandez Marroquin created Merida. Both sets use GPL version 2 or later. OE includes the editable SVG source. <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Piece source</a> · <a href="pieces/LICENSE.txt">License</a></p>
+<p>Position evaluations use Stockfish in the browser. <a href="engine/NOTICE.txt">Stockfish credits and source</a> · <a href="engine/COPYING.txt">License</a></p>
+<h2>Appearance and coaches</h2>
+<p>Alexis Luengas designed Chessnut under Apache 2.0. Maurizio Monge designed Fantasy, Spatial and Celtic under the MIT license. These SVG pieces come from the Lichess repository. <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md">Lichess asset credits</a> &middot; <a href="sets/chessnut/COPYRIGHT.txt">Chessnut copyright</a> &middot; <a href="sets/chessnut/LICENSE.txt">Chessnut license</a> &middot; <a href="sets/Monge-LICENSE.txt">Fantasy, Spatial and Celtic license</a></p>
+<p>The six coach portraits use Microsoft's Fluent Emoji 3D illustrations, distributed under the MIT license. <a href="https://github.com/microsoft/fluentui-emoji">Fluent Emoji</a> &middot; <a href="avatars/LICENSE.txt">License</a></p>
+<p>Language flags come from Panayiotis Lipiridis and the flag-icons contributors under the MIT license. <a href="https://github.com/lipis/flag-icons">flag-icons</a> &middot; <a href="flags/LICENSE.txt">License</a></p>
+<p>Source Sans 3 is a variable typeface from Adobe under the SIL Open Font License 1.1. <a href="https://github.com/adobe-fonts/source-sans">Source Sans</a> &middot; <a href="fonts/OFL.txt">License</a></p>
+<p>OE can narrate explanations with a voice supplied by the browser or with eSpeak NG 1.52.0 through Spellophone 0.2.1. The local fallback uses the English, Uzbek and Russian dictionaries. The distribution contains the original engine and a manifest limited to those three dictionaries. <a href="https://github.com/Spelling-Creator/spellophone/tree/v0.2.1">Corresponding source and build scripts</a> &middot; <a href="https://github.com/espeak-ng/espeak-ng/tree/1.52.0">eSpeak NG source</a> &middot; <a href="voice/LICENSE">GPL version 3</a></p>
+<p>Home screen chess photograph from <a href="https://images.unsplash.com/photo-1529699211952-734e80c4d42b">Unsplash</a>. <a href="https://unsplash.com/license">Photo license</a></p></main></body></html>
+

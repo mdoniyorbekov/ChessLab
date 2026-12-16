@@ -1,0 +1,728 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "16b3da29-2d74-4494-baae-12d97f420f09",
+  "prevId": "a7018075-c52a-4032-b92c-9bece27bc4f0",
+  "tables": {
+    "attempts": {
+      "name": "attempts",
+      "columns": {
+        "attempt_id": {
+          "name": "attempt_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "puzzle_id": {
+          "name": "puzzle_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "submitted_move": {
+          "name": "submitted_move",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "is_correct": {
+          "name": "is_correct",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "attempted_at": {
+          "name": "attempted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        },
+        "rating_delta": {
+          "name": "rating_delta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "points": {
+          "name": "points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "elapsed_seconds": {
+          "name": "elapsed_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hinted": {
+          "name": "hinted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "rated": {
+          "name": "rated",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "attempts_run_id_unique": {
+          "name": "attempts_run_id_unique",
+          "columns": [
+            "run_id"
+          ],
+          "isUnique": true
+        },
+        "recent_attempts": {
+          "name": "recent_attempts",
+          "columns": [
+            "user_id",
+            "attempted_at"
+          ],
+          "isUnique": false
+        },
+        "tried_puzzles": {
+          "name": "tried_puzzles",
+          "columns": [
+            "user_id",
+            "puzzle_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "attempts_user_id_users_user_id_fk": {
+          "name": "attempts_user_id_users_user_id_fk",
+          "tableFrom": "attempts",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "attempts_puzzle_id_puzzles_puzzle_id_fk": {
+          "name": "attempts_puzzle_id_puzzles_puzzle_id_fk",
+          "tableFrom": "attempts",
+          "tableTo": "puzzles",
+          "columnsFrom": [
+            "puzzle_id"
+          ],
+          "columnsTo": [
+            "puzzle_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "correct_flag": {
+          "name": "correct_flag",
+          "value": "\"attempts\".\"is_correct\" in (0,1)"
+        },
+        "valid_submitted_uci": {
+          "name": "valid_submitted_uci",
+          "value": "(\"attempts\".\"submitted_move\" GLOB '[a-h][1-8][a-h][1-8]' OR \"attempts\".\"submitted_move\" GLOB '[a-h][1-8][a-h][1-8][qrbn]')"
+        }
+      }
+    },
+    "training_hints": {
+      "name": "training_hints",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "puzzle_id": {
+          "name": "puzzle_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "training_hints_puzzle": {
+          "name": "training_hints_puzzle",
+          "columns": [
+            "puzzle_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "training_hints_user_id_users_user_id_fk": {
+          "name": "training_hints_user_id_users_user_id_fk",
+          "tableFrom": "training_hints",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "training_hints_puzzle_id_puzzles_puzzle_id_fk": {
+          "name": "training_hints_puzzle_id_puzzles_puzzle_id_fk",
+          "tableFrom": "training_hints",
+          "tableTo": "puzzles",
+          "columnsFrom": [
+            "puzzle_id"
+          ],
+          "columnsTo": [
+            "puzzle_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "training_hints_user_id_puzzle_id_pk": {
+          "columns": [
+            "user_id",
+            "puzzle_id"
+          ],
+          "name": "training_hints_user_id_puzzle_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "puzzle_moves": {
+      "name": "puzzle_moves",
+      "columns": {
+        "puzzle_id": {
+          "name": "puzzle_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "move_number": {
+          "name": "move_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "uci_move": {
+          "name": "uci_move",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "puzzle_moves_puzzle_id_puzzles_puzzle_id_fk": {
+          "name": "puzzle_moves_puzzle_id_puzzles_puzzle_id_fk",
+          "tableFrom": "puzzle_moves",
+          "tableTo": "puzzles",
+          "columnsFrom": [
+            "puzzle_id"
+          ],
+          "columnsTo": [
+            "puzzle_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "puzzle_moves_puzzle_id_move_number_pk": {
+          "columns": [
+            "puzzle_id",
+            "move_number"
+          ],
+          "name": "puzzle_moves_puzzle_id_move_number_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "positive_move": {
+          "name": "positive_move",
+          "value": "\"puzzle_moves\".\"move_number\">0"
+        },
+        "valid_solution_uci": {
+          "name": "valid_solution_uci",
+          "value": "(\"puzzle_moves\".\"uci_move\" GLOB '[a-h][1-8][a-h][1-8]' OR \"puzzle_moves\".\"uci_move\" GLOB '[a-h][1-8][a-h][1-8][qrbn]')"
+        }
+      }
+    },
+    "opening_progress": {
+      "name": "opening_progress",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_key": {
+          "name": "line_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "side": {
+          "name": "side",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "best_xp": {
+          "name": "best_xp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "completions": {
+          "name": "completions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "first_completed_at": {
+          "name": "first_completed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        },
+        "last_completed_at": {
+          "name": "last_completed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {
+        "opening_progress_recent": {
+          "name": "opening_progress_recent",
+          "columns": [
+            "user_id",
+            "last_completed_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "opening_progress_user_id_users_user_id_fk": {
+          "name": "opening_progress_user_id_users_user_id_fk",
+          "tableFrom": "opening_progress",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "opening_progress_user_id_line_key_side_pk": {
+          "columns": [
+            "user_id",
+            "line_key",
+            "side"
+          ],
+          "name": "opening_progress_user_id_line_key_side_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "opening_line_key": {
+          "name": "opening_line_key",
+          "value": "(length(\"opening_progress\".\"line_key\") between 3 and 500 AND \"opening_progress\".\"line_key\" GLOB '?*|?*' AND NOT \"opening_progress\".\"line_key\" GLOB '*|*|*')"
+        },
+        "opening_side": {
+          "name": "opening_side",
+          "value": "\"opening_progress\".\"side\" in ('w','b')"
+        },
+        "opening_xp": {
+          "name": "opening_xp",
+          "value": "\"opening_progress\".\"best_xp\" in (10,20)"
+        },
+        "opening_completions": {
+          "name": "opening_completions",
+          "value": "\"opening_progress\".\"completions\">0"
+        },
+        "opening_dates": {
+          "name": "opening_dates",
+          "value": "\"opening_progress\".\"last_completed_at\">=\"opening_progress\".\"first_completed_at\""
+        }
+      }
+    },
+    "puzzles": {
+      "name": "puzzles",
+      "columns": {
+        "puzzle_id": {
+          "name": "puzzle_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fen": {
+          "name": "fen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rating": {
+          "name": "rating",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "popularity": {
+          "name": "popularity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nb_plays": {
+          "name": "nb_plays",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "game_url": {
+          "name": "game_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "puzzles_rating": {
+          "name": "puzzles_rating",
+          "columns": [
+            "rating"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "rating_range": {
+          "name": "rating_range",
+          "value": "\"puzzles\".\"rating\" between 800 and 2699"
+        },
+        "popularity_range": {
+          "name": "popularity_range",
+          "value": "\"puzzles\".\"popularity\" between -100 and 100"
+        },
+        "valid_plays": {
+          "name": "valid_plays",
+          "value": "\"puzzles\".\"nb_plays\" >= 0"
+        }
+      }
+    },
+    "saved_openings": {
+      "name": "saved_openings",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "line_key": {
+          "name": "line_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "saved_openings_user_id_users_user_id_fk": {
+          "name": "saved_openings_user_id_users_user_id_fk",
+          "tableFrom": "saved_openings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "saved_openings_user_id_line_key_pk": {
+          "columns": [
+            "user_id",
+            "line_key"
+          ],
+          "name": "saved_openings_user_id_line_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "saved_line_key": {
+          "name": "saved_line_key",
+          "value": "(length(\"saved_openings\".\"line_key\") between 3 and 500 AND \"saved_openings\".\"line_key\" GLOB '?*|?*' AND NOT \"saved_openings\".\"line_key\" GLOB '*|*|*')"
+        }
+      }
+    },
+    "puzzle_themes": {
+      "name": "puzzle_themes",
+      "columns": {
+        "puzzle_id": {
+          "name": "puzzle_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "theme_id": {
+          "name": "theme_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tags_by_theme": {
+          "name": "tags_by_theme",
+          "columns": [
+            "theme_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "puzzle_themes_puzzle_id_puzzles_puzzle_id_fk": {
+          "name": "puzzle_themes_puzzle_id_puzzles_puzzle_id_fk",
+          "tableFrom": "puzzle_themes",
+          "tableTo": "puzzles",
+          "columnsFrom": [
+            "puzzle_id"
+          ],
+          "columnsTo": [
+            "puzzle_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "puzzle_themes_theme_id_themes_theme_id_fk": {
+          "name": "puzzle_themes_theme_id_themes_theme_id_fk",
+          "tableFrom": "puzzle_themes",
+          "tableTo": "themes",
+          "columnsFrom": [
+            "theme_id"
+          ],
+          "columnsTo": [
+            "theme_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "puzzle_themes_puzzle_id_theme_id_pk": {
+          "columns": [
+            "puzzle_id",
+            "theme_id"
+          ],
+          "name": "puzzle_themes_puzzle_id_theme_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "themes": {
+      "name": "themes",
+      "columns": {
+        "theme_id": {
+          "name": "theme_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "themes_name_unique": {
+          "name": "themes_name_unique",
+          "columns": [
+            "name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "users": {
+      "name": "users",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        },
+        "auth_version": {
+          "name": "auth_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "users_username_unique": {
+          "name": "users_username_unique",
+          "columns": [
+            "username"
+          ],
+          "isUnique": true
+        },
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "columns": [
+            "email"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

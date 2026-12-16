@@ -13,4 +13,4 @@ if errorlevel 1 (
     "%LAB_PY%" -m pip install -r requirements.txt
     if errorlevel 1 exit /b 1
 )
-"%LAB_PY%" course\run_local.py %*
+"%LAB_PY%" server\run_local.py %*

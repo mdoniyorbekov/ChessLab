@@ -1,32 +1,50 @@
-# ChessPuzzleDB
+# Chess Lab
 
-Open the [public training board](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/) in any modern browser. A guest can play immediately. Register a player account to save completed attempts and see accuracy by rating band and theme.
+Chess Lab is one website for chess training. It combines two final projects:
 
-The main menu opens **Solve puzzles**, **My progress**, **Statistics**, and **Settings**. Statistics shows clean rated solve rate, current and best clean streaks, solve times and daily activity and rating charts. Choose a seven-day or 28-day chart range. Account settings let you rename your account and update your password. A password change keeps the current browser signed in and revokes other sessions.
-
-Open **Settings** beneath the board to choose a theme and piece set or adjust training feedback. A live board preview shows appearance changes, and the browser saves your preferences. After a missed puzzle, use **Retry** for a new attempt or **Show solution** to review the line.
-
-**Rated puzzles** start at a player rating of 1,200 and favor untried puzzles near that rating. A first, unassisted solve earns rating and 10–20 XP. A first miss or a hint-assisted finish costs rating. An assisted solve earns 5 XP. The rating change uses an Elo expectation with K=32 and a floor of 100. Every 100 XP advances one level. Custom puzzles and repeats count toward attempt history without changing rating or XP. A hint highlights the piece to move. Thinking time is measured for the whole run and appears in completed attempt history.
-
-Use **Full board** below the board for a larger board with a compact control strip. Exit with Escape or the same button. Progress, custom filters and board settings each open in their own view.
-
-## Classroom demonstration
-
-1. Sign in and open [featured puzzle 0Bir2](https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site/?puzzle=0Bir2).
-2. Move the white knight from **c5 to d7**. After Black replies **Ka8**, move the rook from **c1 to c8** for checkmate.
-3. Reopen the featured puzzle and try **c5 to b7**. Open **My progress** to compare the two recorded results. A new account with exactly these two attempts will show 50% accuracy.
-4. For the database demonstration, start **run-course.bat**. Follow the [course walkthrough](course/README.md) for pgAdmin, administrative CRUD, the five SQL queries, constraints and integration tests.
-
-For a prepared public demonstration, the player account `demo_player` starts with one solved and one failed attempt on the featured puzzle. Its sign-in details are in `../.private/demo-player.json` on the project owner's computer. A professor can also play as a guest or create an independent account.
-
-## Implementation
-
-| Edition | Runtime and storage | Use |
+| Course | Project | Where it lives in Chess Lab |
 | --- | --- | --- |
-| Public website | Cloudflare Worker, chess.js, managed D1 SQL database | Browser access without running the student's computer |
-| Course installation | Flask, python-chess, PostgreSQL 16+ | Direct SQL inspection, schema and transaction demonstrations |
+| Database Systems | **ChessPuzzleDB**: puzzle training and progress tracking on PostgreSQL | Home, **Solve puzzles**, **Statistics**, **My progress**, `/admin`; [`server/`](server/), [`database/`](database/) |
+| Data Structures & Algorithms | **Opening Explorer**: C++ trie, hash tables and linked stack compiled to WebAssembly | **Explorer**, **Guided practice**, **Opening library** at `/openings/`; [`openings/`](openings/), [`web/openings/`](web/openings/) |
 
-Both editions serve the same HTML, CSS, JavaScript, board artwork and fixed Lichess sample. Each installation owns its player accounts and results. The responsive interface uses Bootstrap 5 utilities and custom CSS. The [dataset notes](data/README.md) describe the 19 rating bands, sampling seed, checksums and reproduction procedure.
+Live site: **https://chesslab.mdoniyorbekovic.workers.dev/**
+
+A sidebar on every page links both trainers. Language (English, Uzbek, Russian), light/dark mode, board palette, piece set and the player account are shared across the site. One account holds puzzle attempts and opening lessons. **My progress** and the home dashboard show both, and the level is computed from puzzle XP plus opening XP.
+
+## Project layout
+
+```
+ChessLab/
+├── web/            The website people see: pages, styles, scripts, pieces, sounds, chess engine
+│   └── openings/   The Opening Explorer pages (DSA project, front end)
+├── server/         Python + Flask server for the local edition (Database Systems project)
+│   └── templates/  Admin pages rendered by Flask
+├── database/       PostgreSQL schema and the five demonstration queries
+├── tests/          PostgreSQL integration tests (11)
+├── openings/       C++ trie, hash tables and linked stack, opening data, benchmark and report (DSA)
+├── data/           The 3,800-puzzle sample from Lichess
+├── cloudflare/     The online edition: Cloudflare Worker API, D1 migrations, build and test
+├── run-course.bat  Starts the local edition on Windows
+├── requirements.txt, package.json, wrangler.jsonc   Python packages, Node packages, Cloudflare settings
+```
+
+## Run on Windows
+
+Python 3 and PostgreSQL 16 or newer must be installed. From this folder, start `run-course.bat` and open **http://127.0.0.1:5080/**. The first launch creates a private local PostgreSQL cluster and imports the 3,800-puzzle snapshot. This takes about a minute. See the [database guide](database/README.md) for launcher options, pgAdmin access and admin credentials (`run-course.bat --show-access`).
+
+## Demonstration script
+
+1. **Home.** The dashboard lists both trainers. Register a player in the account dialog (sidebar, bottom).
+2. **Puzzles (Database Systems).** Open **Solve puzzles** and load puzzle **0Bir2**. Play c5–d7, wait for Ka8, then play c1–c8 for mate. Retry and play c5–b7 to record a failed attempt. **My progress** shows 50% accuracy over two attempts.
+3. **Openings (DSA).** Open **Guided practice**, pick a line and train it as White. A clean run earns 20 XP and an assisted run earns 10. In **Explorer**, play moves to see the hash table name the opening (ECO code and name) and the trie list the continuations, and use undo to step back with the linked stack.
+4. **One profile.** Return to **My progress**. Opening lessons and saved openings now sit next to the puzzle history, and the home dashboard combines XP from both trainers.
+5. **Guest merge.** Sign out, finish a lesson as a guest, then sign in. The guest's opening progress moves into the account.
+6. **SQL.** Run the five queries in [`database/demo_queries.sql`](database/demo_queries.sql) in pgAdmin. Use `/admin` for puzzle CRUD.
+7. **Algorithms.** Choose **DSA report** in the project card on the home page for the trie vs. linear-scan benchmark.
+
+## Database design
+
+[`database/schema.sql`](database/schema.sql) defines the PostgreSQL schema: six tables for the puzzle trainer, `training_hints` for hint use, and two tables for opening progress.
 
 ```mermaid
 erDiagram
@@ -35,13 +53,43 @@ erDiagram
     puzzles ||--|{ puzzle_moves : orders
     puzzles ||--o{ puzzle_themes : has
     themes ||--o{ puzzle_themes : classifies
+    users ||--o{ training_hints : uses
+    puzzles ||--o{ training_hints : "hinted in"
+    users ||--o{ opening_progress : completes
+    users ||--o{ saved_openings : bookmarks
 ```
 
-## Hosted administration and verification
+| Table | Key | Notes |
+| --- | --- | --- |
+| `opening_progress` | (`user_id`, `line_key`, `side`) | `best_xp` ∈ {10, 20}, `completions` > 0, first and last completion times. Only the best run per line and side counts. |
+| `saved_openings` | (`user_id`, `line_key`) | Bookmarked lines, with `saved_at`. |
 
-The public site serves a password-protected administration page at **/admin**. The username is `admin`. The initial password is kept in `../.private/hosted-admin.txt` on the project owner's computer. It can be rotated by updating the hosted `ADMIN_PASSWORD` secret. `SIGNING_SECRET` signs sessions and puzzle runs. Keep both values out of source control.
+`line_key` is `"Opening name|SAN moves"`. It identifies one of 3,865 lines in the fixed opening catalog, which is a read-only file shared with the C++ trie. The server checks every key against that catalog before writing. A `CHECK` constraint enforces the key's shape. Every non-key column depends on the whole key, so both tables are in 3NF. Deleting a user cascades to both tables.
 
-Administrators can import a Lichess CSV, look up a puzzle, edit its rating and popularity and delete a puzzle that has no attempts. The database commits each hosted import batch atomically. To resume the fixed-sample import, run `python hosted/seed.py https://cau-chess-tactics-lab.equalcorgi66.chatgpt.site --password-file ../.private/hosted-admin.txt`.
+## Verification
 
-With Node.js 24, run `npm ci`, `npm run build`, then `node hosted/test.mjs` to check the hosted request handler against a disposable SQL database. The hosted schema lives in `hosted/schema.ts`. Generate schema migrations with `npm run db:generate`. The [PostgreSQL schema](course/schema.sql) and [demonstration queries](course/demo_queries.sql) can be opened directly in pgAdmin.
+| Check | Command (from this folder) |
+| --- | --- |
+| PostgreSQL integration tests (11) | `python -m unittest discover -s tests -v` |
+| Online edition (Cloudflare API) | `npm ci`, then `npm test` |
+| C++ data-structure tests | `cd openings` then `g++ -std=c++17 -O2 core/test.cpp -o core-test && ./core-test` |
+| WebAssembly module | `cd openings` then `node core/test-browser.cjs` |
+| Explorer browser checks | `cd openings` then `python tools/browser_test.py` |
+| Trie vs. linear-scan benchmark | see [`openings/README.md`](openings/README.md) |
 
+## Online edition (Cloudflare)
+
+[`cloudflare/`](cloudflare/) re-implements the server API as a Cloudflare Worker on a D1 (SQLite) database, with the same endpoints. `cloudflare/schema.ts` and the SQL files in `cloudflare/migrations/` mirror the PostgreSQL schema. On its first request the Worker applies any migrations that are missing (`cloudflare/migrate.js`) and records them in `d1_migrations`, the table that `wrangler d1 migrations apply` also uses.
+
+`npm run build` writes `build/site` (the public files) and `build/worker/index.js` (the API and the password-protected admin page). [`wrangler.jsonc`](wrangler.jsonc) deploys both as one Worker named `chesslab`.
+
+First deployment (Node.js 18 or newer, from this folder):
+
+1. `npm ci`
+2. `npx wrangler login`
+3. `npx wrangler d1 create chess-lab`, then put the printed `database_id` in `wrangler.jsonc`
+4. `npx wrangler secret put SIGNING_SECRET` (a long random string), then `npx wrangler secret put ADMIN_PASSWORD`
+5. `npm run deploy`
+6. Open `/admin` on the site, sign in as `admin` with `ADMIN_PASSWORD` and import `data/puzzles.csv`. The tables are created automatically on the first request.
+
+After a code change, run `npm run deploy` again. Keep the admin password and signing secret out of source control.

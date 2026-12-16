@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f3ec" />
+    <meta
+      name="description"
+      content="Explore chess openings on an interactive board, learn their middlegame plans, and practice both sides with guided lessons."
+    />
+    <title>Opening Explorer | Chess Lab</title>
+    <link rel="icon" href="/openings/pieces/wN.svg" />
+    <link rel="stylesheet" href="style.css?v=lab1" />
+    <link rel="stylesheet" href="club.css?v=lab1" />
+    <link rel="stylesheet" href="analysis.css?v=lab1" />
+    <link rel="stylesheet" href="theme.css?v=lab1" />
+    <link rel="stylesheet" href="/shell.css?v=lab1" />
+  </head>
+  <body>
+    <script src="/shell.js?v=lab1"></script>
+    <main id="main" class="app-main" tabindex="-1">
+      <button id="pageBack" class="pageBack" data-action="back" hidden>
+        <i data-icon="left"></i>Back
+      </button>
+      <section id="home">
+        <div class="homeHero">
+          <div class="heroPhoto"></div>
+          <div class="heroContent">
+            <h1 translate="no">Opening<br />Explorer<span>.</span></h1>
+            <div class="heroActions">
+              <button class="primary" data-action="openBoard">
+                <i data-icon="board"></i>Open board</button
+              ><button class="lightButton" data-action="pickPractice">
+                <i data-icon="target"></i>Guided practice
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="homeLibrary">
+          <div class="sectiontitle">
+            <h2>Opening library</h2>
+            <button class="textbtn" data-action="library">
+              Browse library <i data-icon="arrow"></i>
+            </button>
+          </div>
+          <div id="featuredCards" class="cards"></div>
+        </div>
+      </section>
+      <section id="workspace" hidden>
+        <div class="heading">
+          <div>
+            <h1 id="boardTitle">Study board</h1>
+          </div>
+          <div class="modes">
+            <button id="explore" data-action="explore">
+              <i data-icon="compass"></i>Explore</button
+            ><button id="practice" data-action="practice">
+              <i data-icon="target"></i>Practice
+            </button>
+          </div>
+        </div>
+        <div class="workspace">
+          <section class="boardcard">
+            <div class="boardhead">
+              <h2><i data-icon="board"></i>Analysis board</h2>
+              <span class="turn"
+                ><b id="turnDot"></b><span id="turn"></span
+              ></span>
+            </div>
+            <div class="boardarea">
+              <div
+                id="evalBar"
+                role="meter"
+                aria-label="Stockfish evaluation"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <span id="evalFill"></span>
+              </div>
+              <div
+                class="board"
+                id="board"
+                role="group"
+                aria-label="Interactive chessboard"
+              ></div>
+            </div>
+            <div class="boardfoot">
+              <span class="eng"
+                ><i data-icon="activity"></i
+                ><span id="evaluation">Stockfish</span></span
+              >
+              <div class="transport">
+                <button
+                  data-action="first"
+                  title="Starting position"
+                  aria-label="Starting position"
+                >
+                  <i data-icon="first"></i></button
+                ><button
+                  data-action="prev"
+                  title="Previous move"
+                  aria-label="Previous move"
+                >
+                  <i data-icon="left"></i></button
+                ><button
+                  data-action="next"
+                  title="Next move"
+                  aria-label="Next move"
+                >
+                  <i data-icon="right"></i></button
+                ><button
+                  data-action="last"
+                  title="Latest move"
+                  aria-label="Latest move"
+                >
+                  <i data-icon="last"></i>
+                </button>
+              </div>
+              <div class="row">
+                <button
+                  class="iconbutton"
+                  data-pref-open="appearance"
+                  title="Board, coach and sound settings"
+                  aria-label="Board, coach and sound settings"
+                >
+                  <i data-icon="settings"></i></button
+                ><button
+                  class="iconbutton"
+                  data-action="boardmenu"
+                  title="More"
+                  aria-label="More"
+                >
+                  <i data-icon="dots"></i></button
+                ><button
+                  data-action="flip"
+                  class="iconbutton"
+                  title="Flip board"
+                  aria-label="Flip board"
+                >
+                  <i data-icon="flip"></i>
+                </button>
+              </div>
+            </div>
+            <section id="pvPanel" hidden>
+              <div class="pvHead">
+                <h3>Engine lines</h3>
+                <div
+                  class="lineCount"
+                  role="group"
+                  aria-label="Number of engine lines"
+                >
+                  <button data-line-count="0">0</button
+                  ><button data-line-count="1">1</button
+                  ><button data-line-count="2">2</button
+                  ><button data-line-count="3">3</button>
+                </div>
+              </div>
+              <div id="analysisLines" aria-live="polite"></div>
+            </section>
+          </section>
+          <aside class="studycard">
+            <div class="studycap">
+              <span class="eyebrow"
+                ><i data-icon="book"></i
+                ><span id="studyCap">OPENING STUDY</span></span
+              ><button
+                class="iconbutton"
+                data-action="bookmark"
+                id="bookmark"
+                title="Save opening"
+                aria-label="Save opening"
+              >
+                <i data-icon="bookmark"></i>
+              </button>
+            </div>
+            <div id="study"></div>
+          </aside>
+          <aside id="analysisTools" hidden>
+            <section class="studycard">
+              <h2 id="analysisTitle">Game moves</h2>
+              <div id="analysisMoves" class="analysisMoves"></div>
+              <div id="analysisBranches"></div>
+            </section>
+            <form class="studycard pgnForm" id="pgnForm">
+              <label for="pgnText">Import PGN</label
+              ><textarea
+                id="pgnText"
+                placeholder="Write or paste one game…"
+                spellcheck="false"
+                aria-describedby="pgnStatus"
+              ></textarea>
+              <div class="pgnActions">
+                <button type="submit" class="primary">Load game</button
+                ><button type="button" class="secondary" data-analysis-new>
+                  New analysis
+                </button>
+              </div>
+              <p id="pgnStatus" role="status"></p>
+            </form>
+          </aside>
+        </div>
+      </section>
+      <section id="library" hidden></section>
+      <section id="progress" hidden></section>
+      <footer>
+        <span><strong>Opening Explorer</strong> Trie, hash tables and a linked stack in C++ (WebAssembly)</span
+        ><button data-action="about">Project &amp; sources</button>
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <div id="modal"></div>
+      <form method="dialog"><button class="secondary">Close</button></form>
+    </dialog>
+    <div id="announce" role="status" aria-live="polite"></div>
+    <script src="chess.js"></script>
+    <script src="catalog.js"></script>
+    <script src="index-core.js"></script>
+    <script src="evaluation.js"></script>
+    <script src="coach.js"></script>
+    <script src="ui-locales.js"></script>
+    <script src="family-text.js"></script>
+    <script src="variation-text.js"></script>
+    <script src="lesson-locales.js"></script>
+    <script src="preferences.js?v=lab1"></script>
+    <script src="voice/fallback.js"></script>
+    <script src="analysis.js"></script>
+    <script src="app.js?v=lab1"></script>
+    <script src="settings.js?v=lab1"></script>
+  </body>
+</html>

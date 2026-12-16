@@ -1,6 +1,6 @@
 import { migrations } from './generated-migrations.js';
 
-// Applies the Drizzle migrations in cloudflare/migrations/ the first time a Worker instance touches D1.
+// Applies the SQL migrations in cloudflare/migrations/ the first time a Worker instance touches D1.
 // Applied files are recorded in d1_migrations, the same table `wrangler d1 migrations apply` uses,
 // so a database can be set up either way.
 let ready=null;

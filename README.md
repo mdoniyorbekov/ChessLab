@@ -71,7 +71,7 @@ erDiagram
 | Check | Command (from this folder) |
 | --- | --- |
 | PostgreSQL integration tests (11) | `python -m unittest discover -s tests -v` |
-| Online edition (Cloudflare API) | `npm ci`, then `npm test` |
+| Online edition (Cloudflare API) | `npm install`, then `npm test` |
 | C++ data-structure tests | `cd openings` then `g++ -std=c++17 -O2 core/test.cpp -o core-test && ./core-test` |
 | WebAssembly module | `cd openings` then `node core/test-browser.cjs` |
 | Explorer browser checks | `cd openings` then `python tools/browser_test.py` |
@@ -79,13 +79,13 @@ erDiagram
 
 ## Online edition (Cloudflare)
 
-[`cloudflare/`](cloudflare/) re-implements the server API as a Cloudflare Worker on a D1 (SQLite) database, with the same endpoints. `cloudflare/schema.ts` and the SQL files in `cloudflare/migrations/` mirror the PostgreSQL schema. On its first request the Worker applies any migrations that are missing (`cloudflare/migrate.js`) and records them in `d1_migrations`, the table that `wrangler d1 migrations apply` also uses.
+[`cloudflare/`](cloudflare/) re-implements the server API as a Cloudflare Worker on a D1 (SQLite) database, with the same endpoints. The SQL files in `cloudflare/migrations/` mirror the PostgreSQL schema. On its first request the Worker applies any migrations that are missing (`cloudflare/migrate.js`) and records them in `d1_migrations`, the table that `wrangler d1 migrations apply` also uses.
 
 `npm run build` writes `build/site` (the public files) and `build/worker/index.js` (the API and the password-protected admin page). [`wrangler.jsonc`](wrangler.jsonc) deploys both as one Worker named `chesslab`.
 
 First deployment (Node.js 18 or newer, from this folder):
 
-1. `npm ci`
+1. `npm install`
 2. `npx wrangler login`
 3. `npx wrangler d1 create chess-lab`, then put the printed `database_id` in `wrangler.jsonc`
 4. `npx wrangler secret put SIGNING_SECRET` (a long random string), then `npx wrangler secret put ADMIN_PASSWORD`

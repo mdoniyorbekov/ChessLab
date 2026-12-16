@@ -10,3 +10,6 @@ __pycache__/
 build/
 .private/
 .wrangler/
+.vscode/
+package-lock.json
+records.tmp.json

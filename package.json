@@ -5,16 +5,12 @@
   "scripts": {
     "build": "node cloudflare/build-worker.mjs",
     "test": "npm run build && node cloudflare/test.mjs",
-    "deploy": "npm run build && npx wrangler deploy",
-    "db:generate": "drizzle-kit generate --config cloudflare/drizzle.config.ts"
+    "deploy": "npm run build && npx wrangler deploy"
   },
   "dependencies": {
-    "bootstrap": "^5.3.8",
     "chess.js": "1.4.0"
   },
   "devDependencies": {
-    "drizzle-kit": "0.31.8",
-    "drizzle-orm": "0.44.7",
     "esbuild": "0.25.12"
   }
 }
